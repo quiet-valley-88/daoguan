@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>致虛觀 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Serif+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE 清晨山中道觀，可以走進去；安靜、細緻，介面只在需要時出現
+   IDEA 一座真實尺度的道觀：北望武當金頂，東接龍虎山丹霞與天師府
+   PICTURE 全螢幕 3D 場景就是畫面；介面是貼在場景上的匾額與底部抽屜
+   COLOUR 黛青面板、琉璃金字、宮牆紅；場景是晨霧金光
+   TYPE 標題 Noto Serif TC 900，經文與符霞鶩文楷 TC
+   LAYOUT 手機：左下搖桿、右側拖曳看、底部抽屜；桌機：右側抽屜、WASD */
+:root{color-scheme:dark;--ink:#eef0ea;--mute:#b5c1ba;--gold:#e2b24c;--gold2:#f3d58a;--red:#982a1c;--pan:rgba(13,27,26,.95)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:#10201f;color:var(--ink);font:16px/1.65 "Noto Serif TC","Songti TC",serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.wk{font-family:"LXGW WenKai TC","Noto Serif TC",serif}
+button{font-family:"Noto Serif TC",serif}
+:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.bar{position:fixed;z-index:5;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none}
+.bar>*{pointer-events:auto}
+.brand{margin-right:auto;font:900 21px "Noto Serif TC",serif;color:var(--gold2);letter-spacing:.08em;text-shadow:0 1px 4px rgba(0,0,0,.7);pointer-events:none}
+.pill{min-height:44px;padding:0 14px;border:1px solid rgba(226,178,76,.55);border-radius:3px;background:var(--pan);color:var(--ink);font-size:15px;cursor:pointer;white-space:nowrap}
+.pill[aria-pressed=true]{border-color:var(--gold);color:var(--gold2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border:1px solid var(--gold);border-radius:3px;background:transparent;color:var(--gold2);font:600 16px "Noto Serif TC",serif;cursor:pointer;white-space:nowrap}
+.btn.solid{background:var(--gold);color:#2a1a08}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#act{position:fixed;z-index:4;left:50%;bottom:max(34px,calc(env(safe-area-inset-bottom) + 20px));transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:0;min-height:56px;padding:6px 26px;border:0;border-radius:3px;background:var(--gold);color:#2a1a08;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+#act b{font:900 19px/1.2 "Noto Serif TC",serif}
+#act small{font-size:13px;opacity:.8}
+#joy{position:fixed;z-index:4;left:max(22px,env(safe-area-inset-left));bottom:max(28px,calc(env(safe-area-inset-bottom) + 16px));width:128px;height:128px;border-radius:50%;background:rgba(13,27,26,.45);border:1px solid rgba(243,213,138,.5);touch-action:none;display:none}
+#knob{position:absolute;left:36px;top:36px;width:56px;height:56px;border-radius:50%;background:rgba(243,213,138,.85)}
+.hint{position:fixed;z-index:3;left:14px;bottom:12px;font-size:13px;color:#f1ead6;text-shadow:0 1px 3px #000;pointer-events:none}
+#toast{position:fixed;z-index:9;left:50%;top:70px;transform:translateX(-50%);max-width:min(92vw,520px);padding:12px 18px;background:var(--pan);border:1px solid rgba(226,178,76,.55);border-radius:3px;font-size:16px;opacity:0;transition:opacity .4s;pointer-events:none;text-align:center}
+#toast.on{opacity:1}
+body.pr #toast{top:auto;bottom:calc(env(safe-area-inset-bottom) + 96px)}
+#sub{position:fixed;z-index:3;left:50%;top:64px;transform:translateX(-50%);padding:6px 14px;background:rgba(13,27,26,.75);border-radius:3px;font-size:15px;color:var(--gold2);display:none;white-space:nowrap;pointer-events:none}
+#sheet{position:fixed;z-index:8;left:0;right:0;bottom:0;max-height:74%;overflow:auto;overscroll-behavior:contain;background:var(--pan);border-top:1px solid rgba(226,178,76,.55);padding:16px max(18px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));transform:translateY(105%);transition:transform .35s ease;-webkit-user-select:text;user-select:text}
+#sheet.open{transform:none}
+.sh{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.sh h2{margin:0 auto 0 0;font:900 30px/1.15 "Noto Serif TC",serif;color:var(--ink);letter-spacing:.04em}
+.st{display:none}.st.on{display:block}
+.sub2{margin:0 0 12px;color:var(--gold2);font-size:17px}
+.jing{margin:0 0 4px;font-size:20px;line-height:1.85}
+.from{margin:0 0 12px;font-size:14px;color:var(--mute)}
+.note{margin:0 0 12px;color:var(--mute);font-size:15px}
+.pond{width:180px;height:180px;margin:6px auto 0;border-radius:50%;background:radial-gradient(circle at 50% 40%,#2f5552,#173230 62%,#0f2321);box-shadow:inset 0 0 0 7px #263c38;display:grid;place-items:center}
+.pond svg{width:56%;height:56%;transform:scale(.9)}
+.ph{text-align:center;font:900 36px/1.1 "Noto Serif TC",serif;margin-top:10px}
+.ph small{display:block;font:400 15px/1.6 "LXGW WenKai TC",serif;color:var(--mute)}
+.dots{display:flex;justify-content:center;gap:8px;margin:10px 0 14px}
+.dots i{width:11px;height:11px;border-radius:50%;border:1px solid var(--gold)}
+.dots i.f{background:var(--gold)}
+.vow{min-height:3.2em;margin:12px 0 0;font-size:18px;color:#fff6ea}
+.qian{background:#f1e3b6;color:#2a1d12;border-radius:2px;padding:20px;margin-top:14px;box-shadow:0 0 0 5px #d9c58c,0 0 0 6px #8f6c2c;transition:opacity .4s}
+.qian.fade{opacity:0}
+.qh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.qn{font:900 26px/1.1 "Noto Serif TC",serif;color:#7c1e12}
+.seal{display:grid;place-items:center;width:42px;height:42px;border:2px solid #b0281a;color:#b0281a;font:900 22px "Noto Serif TC",serif;border-radius:3px;flex:none}
+.src{margin:6px 0 10px;font-size:14px;color:#6b5434}
+.qt{margin:0 0 12px;font-size:21px;line-height:1.8;color:#1d130b}
+.qb{margin:0 0 10px;font-size:15px;color:#3f3020}
+.qd{margin:0 0 14px;font-size:15px;color:#3f3020;padding-top:10px;border-top:1px solid #cdb67a}
+.qd b{display:block;color:#7c1e12;font-size:14px}
+.qian .btn{color:#5c3c0e;border-color:#8f6c2c;min-height:44px}
+.tube{width:120px;display:block;margin:4px 0 10px}
+.tube.shake{animation:shk .9s ease-in-out}
+@keyframes shk{0%,100%{transform:rotate(0)}15%{transform:rotate(-9deg)}35%{transform:rotate(8deg)}55%{transform:rotate(-7deg)}75%{transform:rotate(5deg)}}
+#pick{transition:transform .6s}.tube.up #pick{transform:translateY(-40px)}
+.paper{position:relative;background:#ead067;padding:12px;border-radius:2px;margin:4px 0 12px}
+.paper::before{content:"";position:absolute;inset:6px;border:3px double #b0281a;pointer-events:none}
+.paper label{display:block;position:relative;padding:6px 10px 0;color:#8a2416;font-size:14px}
+.paper textarea{position:relative;display:block;width:100%;min-height:130px;padding:4px 10px 10px;border:0;background:transparent;color:#3a1d0c;font:20px/1.8 "LXGW WenKai TC","Noto Serif TC",serif;resize:none}
+.paper textarea:focus{outline:none}
+.paper textarea::placeholder{color:#8b6a2c}
+.fulist{margin:0 0 14px;padding:0;list-style:none}
+.fulist li{padding:8px 0;border-top:1px solid rgba(238,240,234,.14);font-size:15px}
+.fulist b{color:var(--gold2);margin-right:8px}
+#fuo{position:fixed;z-index:12;inset:0;display:none;flex-direction:column;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:radial-gradient(circle at 50% 40%,#2a1d14,#120c08)}
+#fuo.on{display:flex}
+.fuh{display:flex;align-items:center;gap:10px;width:min(100%,560px)}
+.fuh h3{margin:0 auto 0 0;font:900 24px "Noto Serif TC",serif;color:var(--gold2)}
+.fuchips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:min(100%,560px)}
+.fuchips button{min-height:42px;padding:0 14px;border:1px solid rgba(226,178,76,.55);border-radius:3px;background:transparent;color:var(--ink);font-size:15px;cursor:pointer}
+.fuchips button[aria-pressed=true]{background:var(--gold);color:#2a1a08}
+#fu{display:block;touch-action:none;cursor:crosshair;box-shadow:0 0 0 3px #b88a2a,0 10px 40px rgba(0,0,0,.6)}
+.fucv{flex:1 1 auto;min-height:0;display:flex;justify-content:center;align-items:center;width:100%}
+#fuNote{margin:0;width:min(100%,560px);font-size:14px;color:#e7dccb;text-align:center;min-height:2.6em}
+.fub{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.fub .btn{min-height:44px;padding:0 14px}
+.fub .btn[aria-pressed=true]{background:rgba(226,178,76,.2)}
+.steps{margin:0 0 14px;padding:0;list-style:none}
+.steps li{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:6px;padding:8px 0;border-top:1px solid rgba(238,240,234,.12);font-size:15px}
+.steps b{font:900 20px/1.4 "Noto Serif TC",serif;color:var(--gold)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.chips button{min-height:44px;min-width:58px;padding:0 12px;border:1px solid rgba(226,178,76,.5);border-radius:3px;background:transparent;color:var(--ink);font-size:15px;cursor:pointer;white-space:nowrap}
+.chips button[aria-pressed=true]{background:var(--gold);color:#2a1a08}
+.moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 14px;padding:0;list-style:none}
+.moves li{padding:8px 6px;border:1px solid rgba(226,178,76,.3);border-radius:3px;text-align:center;font-size:15px}
+.places{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 16px}
+.places button{min-height:58px;padding:6px 10px;border:1px solid rgba(226,178,76,.45);border-radius:3px;background:rgba(255,255,255,.03);color:var(--ink);text-align:left;cursor:pointer;font-size:16px}
+.places small{display:block;color:var(--mute);font-size:13px}
+.about h3{margin:14px 0 4px;font:700 17px "Noto Serif TC",serif;color:var(--gold2)}
+.about p{margin:0 0 8px;font-size:14px;color:#d6dcd6}
+#prac{position:fixed;z-index:6;inset:0;pointer-events:none;display:none}
+.pt{position:absolute;left:50%;top:max(60px,calc(env(safe-area-inset-top) + 50px));transform:translateX(-50%);width:min(92vw,520px);text-align:center;padding:12px 16px;background:rgba(13,27,26,.82);border:1px solid rgba(226,178,76,.45);border-radius:3px}
+.pt .k{font-size:13px;color:var(--mute)}
+.pt .m{font:900 32px/1.15 "Noto Serif TC",serif;color:var(--gold2);letter-spacing:.06em}
+.pt .j{font-size:15px;color:#e8ece6;margin-top:4px}
+.br{position:absolute;right:max(16px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:rgba(13,27,26,.7);border:2px solid var(--gold);font:900 30px "Noto Serif TC",serif;transition:transform 1.2s ease}
+.pb{position:absolute;left:50%;bottom:max(26px,calc(env(safe-area-inset-bottom) + 14px));transform:translateX(-50%);display:flex;gap:10px;pointer-events:auto}
+#read{position:fixed;z-index:7;left:0;right:0;bottom:0;max-height:60%;display:none;flex-direction:column;gap:8px;padding:14px max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:var(--pan);border-top:1px solid rgba(226,178,76,.55)}
+#read.on{display:flex}
+.rh{display:flex;align-items:center;gap:10px}
+.rh h3{margin:0 auto 0 0;font:900 22px/1.2 "Noto Serif TC",serif;color:var(--gold2)}
+#rText{flex:1 1 auto;min-height:120px;overflow:auto;overscroll-behavior:contain;font-size:21px;line-height:2.05;color:#9aa69f;padding:4px 2px;-webkit-user-select:text;user-select:text}
+#rText .p{border-radius:3px;padding:1px 0}
+#rText .p.cur{background:rgba(226,178,76,.12);color:#eef0ea}
+#rText i{font-style:normal}
+#rText i.on{color:var(--gold2);text-shadow:0 0 10px rgba(243,213,138,.6)}
+#rText i.done{color:#eef0ea}
+.rc{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rc .chips{margin:0}
+.rnote{margin:0;font-size:13px;color:var(--mute)}
+#read.bk #rText,#read.bk #rOwn,#read.bk #rNote{display:none!important}
+@media(min-width:900px){#read.bk{top:auto;width:auto;left:0;max-height:none;border-left:0;border-top:1px solid rgba(226,178,76,.55)}}
+@media(min-width:900px){#read{left:auto;top:0;width:460px;max-height:none;border-top:0;border-left:1px solid rgba(226,178,76,.55)}}
+#sit{position:fixed;z-index:6;left:50%;bottom:max(30px,calc(env(safe-area-inset-bottom) + 16px));transform:translateX(-50%);display:none;align-items:center;gap:14px;padding:8px 10px 8px 18px;background:var(--pan);border:1px solid rgba(226,178,76,.5);border-radius:3px}
+#sitT{font:900 30px "Noto Serif TC",serif;font-variant-numeric:tabular-nums}
+#intro{position:fixed;z-index:10;inset:0;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 35%,rgba(16,32,31,.55),rgba(10,22,21,.92))}
+.card{width:min(560px,100%);padding:clamp(22px,4vw,36px);background:var(--pan);border:1px solid rgba(226,178,76,.5);border-radius:3px;max-height:92vh;overflow:auto}
+.card h1{margin:0;font:900 clamp(44px,9vw,64px)/1.05 "Noto Serif TC",serif;letter-spacing:.08em;color:var(--ink)}
+.card .q{margin:8px 0 12px;font-size:20px;color:var(--gold2)}
+.card p{margin:0 0 12px;color:#d9dfda}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:6px 0 18px;font-size:14px;color:var(--mute)}
+.ctl b{display:block;color:var(--ink);font-size:15px}
+#load{font-size:14px;color:var(--mute);margin-left:4px}
+@media(min-width:900px){#sheet{left:auto;top:0;width:440px;max-height:none;border-top:0;border-left:1px solid rgba(226,178,76,.55);transform:translateX(105%)}#sheet.open{transform:none}}
+@media(max-width:600px){.rh h3{font-size:18px}#rText{font-size:20px}.sh h2{font-size:26px}.pt .m{font-size:27px}.br{width:70px;height:70px;font-size:26px}.brand{font-size:18px}}
+@media(prefers-reduced-motion:reduce){#sheet,.br{transition:none}.tube.shake{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="致虛觀 3D 場景"></canvas>
+
+<div class="bar">
+  <div class="brand">致虛觀</div>
+  <button class="pill" id="bMap">去處</button>
+  <button class="pill" id="bSnd" aria-pressed="false">山風聲：關</button>
+</div>
+<div id="sub"></div>
+<button id="act"><b id="actB">上香</b><small id="actS">三清殿</small></button>
+<div id="joy"><div id="knob"></div></div>
+<div class="hint" id="hint">WASD 或方向鍵移動・拖曳畫面轉向・E 互動</div>
+<div id="toast" role="status"></div>
+<div id="sit"><span id="sitT">5:00</span><span class="wk" style="color:var(--mute);font-size:15px;white-space:nowrap">坐忘中</span><button class="btn" id="sitUp">起身</button></div>
+
+<div id="prac">
+  <div class="pt"><div class="k" id="pK">第一式・共九式</div><div class="m" id="pM">起勢</div><div class="j wk" id="pJ"></div></div>
+  <div class="br" id="pB">靜</div>
+  <div class="pb"><button class="btn solid" id="pView">換視角</button><button class="btn" id="pAgain" style="background:var(--pan)">從頭再練</button><button class="btn" id="pExit" style="background:var(--pan)">離開</button></div>
+</div>
+
+<aside id="sheet" aria-label="互動">
+  <div class="sh"><h2 id="shT">三清殿</h2><button class="pill" id="shX">關閉</button></div>
+
+  <section class="st" data-s="xixin">
+    <p class="sub2 wk">吐納九息，先把呼吸放慢</p>
+    <p class="jing wk">若一志，無聽之以耳而聽之以心，無聽之以心而聽之以氣。氣也者，虛而待物者也。唯道集虛。虛者，心齋也。</p>
+    <p class="from">《莊子・人間世》</p>
+    <div class="pond"><svg id="tj" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="48" fill="#eef0ea"/><path d="M0-48A48 48 0 0 1 0 48A24 24 0 0 1 0 0A24 24 0 0 0 0-48Z" fill="#10201f"/><circle cy="-24" r="7" fill="#10201f"/><circle cy="24" r="7" fill="#eef0ea"/><circle r="48" fill="none" stroke="#e2b24c" stroke-width="1.5"/></svg></div>
+    <div class="ph" id="ph" aria-live="polite">靜<small id="phs">吸四秒、呼六秒，共九息</small></div>
+    <div class="dots" id="dots"></div>
+    <div class="row" style="justify-content:center"><button class="btn solid" id="bgo">開始吐納</button></div>
+  </section>
+
+  <section class="st" data-s="xiang">
+    <p class="sub2 wk">三炷清香，敬道、經、師</p>
+    <p class="note">三清是玉清元始天尊、上清靈寶天尊、太清道德天尊，太清道德天尊即太上老君，也就是被尊為道祖的老子。道教以「道、經、師」為三寶，三炷香各敬其一。香會插在殿前的香爐上，關掉這個抽屜就能看到煙。</p>
+    <div class="row"><button class="btn solid" id="xgo">上第一炷香</button><button class="btn" id="qing">敲磬</button></div>
+    <p class="vow wk" id="vow" aria-live="polite"></p>
+  </section>
+
+  <section class="st" data-s="qian">
+    <p class="sub2 wk">心裡默想一件事，再搖籤</p>
+    <p class="note">籤筒裡是《道德經》與《莊子》的段落，不分吉凶。「反者道之動」，好壞本來會互相轉化，只問今天能從中得到什麼。</p>
+    <div class="row" style="align-items:flex-end">
+      <svg class="tube" id="tube" viewBox="0 0 240 300" aria-hidden="true"><g id="fan"></g><g id="pick"><rect x="116" y="40" width="8" height="200" fill="#e6cf95"/><rect x="116" y="40" width="8" height="18" fill="#b0281a"/></g><defs><linearGradient id="bb" x1="0" x2="1"><stop offset="0" stop-color="#6e4c20"/><stop offset=".55" stop-color="#b1823f"/><stop offset="1" stop-color="#7a5524"/></linearGradient></defs><rect x="68" y="122" width="104" height="168" rx="8" fill="url(#bb)"/><ellipse cx="120" cy="122" rx="52" ry="10" fill="#3b2810"/><rect x="68" y="160" width="104" height="5" fill="#5e401a"/><rect x="68" y="252" width="104" height="5" fill="#5e401a"/><text x="120" y="205" text-anchor="middle" font-family="Noto Serif TC,serif" font-weight="900" font-size="24" fill="#f3d58a">道</text><text x="120" y="238" text-anchor="middle" font-family="Noto Serif TC,serif" font-weight="900" font-size="24" fill="#f3d58a">籤</text></svg>
+      <button class="btn solid" id="qgo" style="margin-bottom:12px">搖籤</button>
+    </div>
+    <article class="qian" id="qian" aria-live="polite">
+      <div class="qh"><span class="qn" id="qn">本觀之籤</span><span class="seal">道</span></div>
+      <p class="src" id="qs"></p><p class="qt wk" id="qt"></p><p class="qb" id="qb"></p>
+      <p class="qd"><b>今日一事</b><span id="qd"></span></p>
+      <button class="btn" id="qcopy">複製經句</button> <span id="qmsg" style="font-size:14px;color:#6b5434"></span>
+    </article>
+  </section>
+
+  <section class="st" data-s="lu">
+    <p class="sub2 wk">寫下一件放不下的事，投入化寶爐</p>
+    <p class="jing wk">為學日益，為道日損。損之又損，以至於無為。</p>
+    <p class="from">《道德經・第四十八章》</p>
+    <div class="paper"><label for="worry">黃紙一張</label><textarea id="worry" maxlength="200" placeholder="例如：那句沒說出口的話、放不下的比較心……"></textarea></div>
+    <p class="note">寫的字只存在這個畫面裡，不會被儲存或送到任何地方。也可以什麼都不寫，燒一張白紙。</p>
+    <button class="btn solid" id="fburn">投入化寶爐</button>
+  </section>
+
+  <section class="st" data-s="fu">
+    <p class="sub2 wk">龍虎山正一派・書符</p>
+    <p class="note">龍虎山是正一派祖庭，天師府又稱萬法宗壇，是正一派授籙之地。書符前要淨心、淨手，備好朱砂與黃紙，下筆一氣呵成。一道符通常分成符頭、符身、符膽、符腳：符頭寫所奉之神與「奉」「敕令」，符身寫所求之事，結尾常見「急急如律令」。</p>
+    <ul class="fulist">
+      <li><b>平安符</b>三勾象三清，奉太上老君敕令，合家平安。</li>
+      <li><b>鎮宅符</b>敕令之下佈北斗七星，鎮宅光明。</li>
+      <li><b>文昌符</b>奉文昌帝君敕令，求智慧開明。</li>
+      <li><b>雷霆符</b>文字取自傳世雷霆符咒錢的銘文：雷霆殺鬼降精，斬妖辟邪，永保神清。</li>
+    </ul>
+    <button class="btn solid" id="fuOpen">鋪開黃紙書符</button>
+    <p class="note" style="margin-top:12px">真正的正一符式靠師承傳授，各派寫法不同，很多並不公開。這裡的四道符依常見結構重繪，只是示意，不是正式符式，也不是授籙或法事。</p>
+  </section>
+
+  <section class="st" data-s="lian">
+    <p class="sub2 wk">太極導引・九式</p>
+    <p class="note">廣場上的道兄們正跟著領拳道長練拳。加入後你會站進隊伍最後一排，跟著口令一起練：每個動作都配合呼吸，吸氣時提、開，呼氣時沉、合。</p>
+    <ul class="moves" id="mlist"></ul>
+    <button class="btn solid" id="join">加入道兄們</button>
+    <p class="note" style="margin-top:12px">招式名稱採太極拳通用名（多見於楊式二十四式），動作經過簡化，只是導引示意，不是武當某一門派的正式套路。</p>
+  </section>
+
+  <section class="st" data-s="zuo">
+    <p class="sub2 wk">在亭中坐下，點一炷香</p>
+    <p class="jing wk">墮肢體，黜聰明，離形去知，同於大通，此謂坐忘。</p>
+    <p class="from">《莊子・大宗師》</p>
+    <ol class="steps"><li><b>坐</b><span>坐直，肩膀放下，舌尖輕抵上顎。</span></li><li><b>息</b><span>呼吸讓它自己變細、變長，不必控制。</span></li><li><b>忘</b><span>念頭來了不追，去了不留，不將不迎，應而不藏。</span></li></ol>
+    <div class="chips" id="chips" role="group" aria-label="時間"></div>
+    <button class="btn solid" id="zgo">坐下點香</button>
+  </section>
+
+  <section class="st" data-s="map">
+    <div class="places" id="places"></div>
+    <div class="about">
+      <h3>武當山</h3><p>北方的群峰取自武當：天柱峰頂的金殿為明永樂年間銅鑄鎏金，四周環繞俗稱「紫禁城」的紅牆，正殿綠琉璃瓦也是武當宮觀常見的樣式。</p>
+      <h3>龍虎山</h3><p>東方的赤紅岩山取自龍虎山的丹霞地貌：岩頂平圓、崖壁陡直、岩層一道道橫紋。天師府位於山下的上清鎮，是歷代張天師的府第。</p>
+      <h3>關於這座觀</h3><p>建築與配置是依兩山風格重新設計的想像場景，不是任何一座真實宮觀的複製。經文依通行本，白話與「今日一事」為意譯。</p>
+    </div>
+  </section>
+</aside>
+
+<div id="read" role="dialog" aria-label="讀經室">
+  <div class="rh"><h3 id="rT">清靜經</h3><button class="pill" id="rX">出讀經室</button></div>
+  <div class="fuchips" id="rChips" style="justify-content:flex-start;width:100%"></div>
+  <div id="rOwn" hidden><textarea id="rOwnT" rows="3" style="width:100%;font:17px/1.6 'LXGW WenKai TC',serif;padding:8px;border-radius:3px;border:1px solid rgba(226,178,76,.5);background:#0f1c1b;color:#eef0ea" placeholder="貼上想誦的經文，例如《清靜經》全文。只存在這支手機的瀏覽器裡。"></textarea><button class="btn" id="rOwnOk" style="margin-top:6px">放上經案</button></div>
+  <div id="rText" class="wk"></div>
+  <div class="rc"><button class="btn solid" id="rGo">起經</button><button class="btn" id="rReset">從頭</button><button class="btn" id="rBook">看經本</button><div class="chips" id="rSpd" role="group" aria-label="速度"></div></div>
+  <p class="rnote" id="rNote">木魚一下一字，跟著亮起的字念出聲。引磬起經，三聲磬收經。</p>
+</div>
+<div id="fuo" role="dialog" aria-label="書符">
+  <div class="fuh"><h3 id="fuT">平安符</h3><button class="pill" id="fuX">收起黃紙</button></div>
+  <div class="fuchips" id="fuChips"></div>
+  <div class="fucv"><canvas id="fu" width="500" height="1000" aria-label="黃紙，可用手指或滑鼠書寫"></canvas></div>
+  <p id="fuNote" class="wk"></p>
+  <div class="fub"><button class="btn solid" id="fuDemo">道長示範</button><button class="btn" id="fuTrace" aria-pressed="true">描紅</button><button class="btn" id="fuClr">換張黃紙</button><button class="btn" id="fuDone">書成</button></div>
+</div>
+<div id="intro">
+  <div class="card">
+    <h1>致虛觀</h1>
+    <p class="q wk">致虛極，守靜篤。</p>
+    <p>一座可以走進去的道觀。北望武當金頂，東接龍虎山丹霞與天師府。殿前上香、求籤、焚紙，到天師府看道長書符，到廣場和道兄們一起練太極，最後上坐忘亭坐一炷香。</p>
+    <div class="ctl" id="ctl"></div>
+    <div class="row"><button class="btn solid" id="enter" disabled>入山</button><span id="load">山景生成中…</span></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const touch=matchMedia('(pointer:coarse)').matches;
+$('ctl').innerHTML=touch?'<div><b>移動</b>左下搖桿</div><div><b>轉向</b>在畫面上拖曳</div><div><b>互動</b>靠近時點下方金色按鈕</div><div><b>去處</b>右上角可直接前往各處</div>':'<div><b>移動</b>WASD 或方向鍵，Shift 快走</div><div><b>轉向</b>按住滑鼠拖曳</div><div><b>互動</b>靠近時按 E 或點按鈕</div><div><b>去處</b>右上角可直接前往各處</div>';
+if(touch)$('hint').style.display='none';
+const T=window.THREE;
+if(!T){$('load').textContent='3D 引擎載入失敗，請重新整理。';throw new Error('no three')}
+const R=Math.PI/180;
+
+/* ---------- audio ---------- */
+let AC=null;
+function ac(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
+function bell(f=294,vol=.5){const a=ac();if(!a)return;const t=a.currentTime;[[1,.5],[2.76,.22],[5.4,.1],[8.93,.05]].forEach(([r,g])=>{const o=a.createOscillator(),v=a.createGain();o.frequency.value=f*r;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g*vol,t+.01);v.gain.exponentialRampToValueAtTime(.0001,t+6/Math.sqrt(r));o.connect(v);v.connect(a.destination);o.start(t);o.stop(t+7)})}
+function pluck(f,vol=.12){const a=ac();if(!a)return;const t=a.currentTime,o=a.createOscillator(),o2=a.createOscillator(),v=a.createGain(),lp=a.createBiquadFilter();o.type='triangle';o.frequency.value=f;o2.frequency.value=f*2;lp.type='lowpass';lp.frequency.value=1800;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(vol,t+.008);v.gain.exponentialRampToValueAtTime(.0001,t+2.8);o.connect(lp);o2.connect(lp);lp.connect(v);v.connect(a.destination);o.start(t);o2.start(t);o.stop(t+3);o2.stop(t+3)}
+let wind=null,chimeT=null,silentEl=null;
+function unlockAudio(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ const a=ac();if(a){const b=a.createBuffer(1,1,22050),src=a.createBufferSource();src.buffer=b;src.connect(a.destination);src.start(0)}
+ if(!navigator.audioSession&&!silentEl){try{const sr=8000,n=sr,buf=new ArrayBuffer(44+n*2),v=new DataView(buf),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  silentEl=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.volume=.01;silentEl.play().catch(()=>{})}catch(e){}}}
+function chime(){const a=ac();if(!a||!wind)return;const base=[1318,1568,1760,2093,2349][Math.floor(Math.random()*5)],n=1+Math.floor(Math.random()*3);for(let j=0;j<n;j++){const t=a.currentTime+j*(.18+Math.random()*.3);[[1,.05],[2.76,.018]].forEach(([r,g])=>{const o=a.createOscillator(),v=a.createGain();o.frequency.value=base*r*(j?[1,1.122,1.335][j]:1);v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.005);v.gain.exponentialRampToValueAtTime(.0001,t+2.4);o.connect(v);v.connect(a.destination);o.start(t);o.stop(t+2.5)})}
+ chimeT=setTimeout(chime,4000+Math.random()*7000)}
+function windSet(on){const a=ac();if(!a)return;if(on&&!wind){const len=a.sampleRate*4,b=a.createBuffer(1,len,a.sampleRate),d=b.getChannelData(0);let b0=0,b1=0,b2=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;b0=.997*b0+w*.029591;b1=.985*b1+w*.032534;b2=.95*b2+w*.048056;d[i]=(b0+b1+b2+w*.1848)*.9}
+  const s=a.createBufferSource();s.buffer=b;s.loop=true;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=900;f.Q.value=.6;const hp=a.createBiquadFilter();hp.type='highpass';hp.frequency.value=250;
+  const g=a.createGain();g.gain.setValueAtTime(0,a.currentTime);g.gain.linearRampToValueAtTime(.55,a.currentTime+2.5);
+  const l1=a.createOscillator(),lg1=a.createGain();l1.frequency.value=.09;lg1.gain.value=520;l1.connect(lg1);lg1.connect(f.frequency);
+  const gust=a.createGain();gust.gain.value=.7;const l2=a.createOscillator(),lg2=a.createGain();l2.frequency.value=.13;lg2.gain.value=.3;l2.connect(lg2);lg2.connect(gust.gain);
+  s.connect(hp);hp.connect(f);f.connect(gust);gust.connect(g);g.connect(a.destination);s.start();l1.start();l2.start();wind={s,g,l1,l2};chimeT=setTimeout(chime,1500)}
+ else if(!on&&wind){const w=wind;wind=null;clearTimeout(chimeT);w.g.gain.linearRampToValueAtTime(0,a.currentTime+1);setTimeout(()=>{try{w.s.stop();w.l1.stop();w.l2.stop()}catch(x){}},1200)}}
+
+/* ---------- renderer ---------- */
+const cv=$('c');let renderer;
+try{renderer=new T.WebGLRenderer({canvas:cv,antialias:!touch,powerPreference:'high-performance'})}catch(e){$('load').textContent='這個瀏覽器無法開啟 3D（WebGL）。';throw e}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,touch?1.5:2));
+const scene=new T.Scene();
+scene.fog=new T.Fog(0xb8c3c0,120,1500);
+const cam=new T.PerspectiveCamera(62,1,.1,2800);cam.rotation.order='YXZ';
+let pMat=null;
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(pMat)pMat.uniforms.sc.value=h*renderer.getPixelRatio()/(2*Math.tan(cam.fov*R/2))}
+addEventListener('resize',resize);
+
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.anisotropy=4;return t}
+scene.background=canvasTex(4,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);[[0,'#203f57'],[.38,'#7397a8'],[.56,'#c9c6ad'],[.7,'#ecd5a6'],[1,'#e6cfa2']].forEach(([o,c])=>gr.addColorStop(o,c));g.fillStyle=gr;g.fillRect(0,0,w,h)});
+function alphaTex(n,f){const d=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=(y*n+x)*4;d[i]=d[i+1]=d[i+2]=255;d[i+3]=Math.round(255*Math.max(0,Math.min(1,f(x/(n-1)*2-1,y/(n-1)*2-1))))}const t=new T.DataTexture(d,n,n,T.RGBAFormat);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t}
+const soft=alphaTex(64,(u,v)=>{const r=u*u+v*v;return r>=1?0:(1-r)*(1-r)});
+
+scene.add(new T.HemisphereLight(0xeee4cc,0x3a4a38,.78));
+const sunL=new T.DirectionalLight(0xffe0b0,.85);sunL.position.set(420,170,-160);scene.add(sunL);
+const sunD=new T.Mesh(new T.CircleGeometry(24,32),new T.MeshBasicMaterial({color:0xfff2d2,fog:false}));sunD.position.set(620,150,-240);sunD.lookAt(0,0,0);scene.add(sunD);
+const glow=new T.Sprite(new T.SpriteMaterial({map:soft,color:0xffdca0,transparent:true,opacity:.55,fog:false,depthWrite:false}));glow.scale.set(300,300,1);glow.position.copy(sunD.position);scene.add(glow);
+
+/* ---------- helpers ---------- */
+const MC={},GC={};
+const M=(c,ds)=>{const k=c+(ds?'d':'');return MC[k]||(MC[k]=new T.MeshLambertMaterial({color:c,side:ds?T.DoubleSide:T.FrontSide}))};
+const G=(k,f)=>GC[k]||(GC[k]=f());
+function box(w,h,d,c,x,y,z,p){const m=new T.Mesh(G('b'+w+'|'+h+'|'+d,()=>new T.BoxGeometry(w,h,d)),M(c));m.position.set(x,y,z);(p||scene).add(m);return m}
+function cyl(rt,rb,h,c,x,y,z,p,seg=10){const m=new T.Mesh(G('c'+rt+'|'+rb+'|'+h+'|'+seg,()=>new T.CylinderGeometry(rt,rb,h,seg)),M(c));m.position.set(x,y,z);(p||scene).add(m);return m}
+const boxes=[],circles=[];
+const addBox=(x0,x1,z0,z1)=>boxes.push([Math.min(x0,x1),Math.max(x0,x1),Math.min(z0,z1),Math.max(z0,z1)]);
+const addCirc=(x,z,r)=>circles.push([x,z,r]);
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+
+/* ---------- noise & terrain ---------- */
+function hash(x,y){let h=(Math.imul(x,374761393)+Math.imul(y,668265263))|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296}
+function vn(x,y){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf),a=hash(xi,yi),b=hash(xi+1,yi),c=hash(xi,yi+1),d=hash(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+function fbm(x,y){let s=0,a=.5,f=1;for(let i=0;i<4;i++){s+=a*vn(x*f,y*f);f*=2.03;a*=.5}return s}
+const X0=-66,X1=108,Z0=-80,Z1=88;
+const outside=(x,z)=>Math.hypot(Math.max(X0-x,0,x-X1),Math.max(Z0-z,0,z-Z1));
+function H(x,z){const d=outside(x,z);let h=0;if(d>0){const t=Math.min(1,d/150);h=t*t*(26+fbm(x*.01+3,z*.01)*80)+t*fbm(x*.05,z*.05)*10;if(z<-60)h*=1-.7*Math.exp(-(((x+15)/120)**2))*Math.min(1,(-60-z)/40)}const hx=x+40,hz=z+66;h+=13*Math.exp(-(hx*hx+hz*hz)/320);return h}
+function groundH(x,z){let h=H(x,z);if(x>-17&&x<17&&z>-41.5&&z<-24.5)h=Math.max(h,1.5);else if(x>-4&&x<4&&z>=-24.5&&z<-21.5)h=Math.max(h,1.5*(z+21.5)/-3);if(x>83&&x<106&&z>-12&&z<12)h=Math.max(h,.8);return h}
+const inMain=(x,z)=>x>-50&&x<50&&z>-50&&z<50,inTS=(x,z)=>x>62&&x<104&&z>-22&&z<22;
+{const tg=new T.PlaneGeometry(1300,1300,200,200);tg.rotateX(-Math.PI/2);const p=tg.attributes.position,cols=new Float32Array(p.count*3);
+ const cIn=new T.Color('#9b937c'),cTs=new T.Color('#a29b8a'),cA=new T.Color('#7b8462'),cG1=new T.Color('#4a6a47'),cG2=new T.Color('#2d4a37'),cRk=new T.Color('#75817a'),c=new T.Color();
+ for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),h=H(x,z);p.setY(i,h);const n=fbm(x*.05,z*.05);
+  if(inMain(x,z))c.copy(cIn);else if(inTS(x,z))c.copy(cTs);else if(h<2)c.copy(cA).lerp(cG1,n*.7);else{c.copy(cG1).lerp(cG2,n);if(h>45)c.lerp(cRk,Math.min(1,(h-45)/60))}
+  cols[i*3]=c.r;cols[i*3+1]=c.g;cols[i*3+2]=c.b}
+ tg.setAttribute('color',new T.BufferAttribute(cols,3));tg.computeVertexNormals();scene.add(new T.Mesh(tg,new T.MeshLambertMaterial({vertexColors:true})))}
+
+/* Wudang peaks：七十二峰朝大頂 */
+const MX=0,MZ=-440;
+function peak(x,z,r,h,tr=0,airO){const g=new T.CylinderGeometry(1,1,1,22,20),p=g.attributes.position,cols=new Float32Array(p.count*3);
+ const d=Math.hypot(x,z),air=airO!=null?airO:Math.min(1,Math.max(0,(d-260)/420));
+ const cB=new T.Color('#2a4636').lerp(new T.Color('#55707c'),air),cM=new T.Color('#3a5e52').lerp(new T.Color('#67808f'),air),cT=new T.Color('#5d746c').lerp(new T.Color('#7f909c'),air),dk=new T.Color('#16261f'),c=new T.Color();
+ const lx=MX-x,lz=MZ-z,ll=Math.hypot(lx,lz)||1,lean=tr?0:Math.min(.2,ll/1000);
+ for(let i=0;i<p.count;i++){const px=p.getX(i),pz=p.getZ(i),t=p.getY(i)+.5,r0=Math.hypot(px,pz);let nx=0,nz=0;
+  if(r0>1e-3){const ang=Math.atan2(pz,px);let prof=tr?tr+(r-tr)*Math.pow(1-t,1.7):r*Math.pow(1-t,.85);const n=fbm(Math.cos(ang)*1.7+x*.013,Math.sin(ang)*1.7+t*2.6+z*.013),gul=.5+.5*Math.sin(ang*7+x*.1+t*3.5);prof*=(.7+n*.62)*(.92+gul*.12);nx=px/r0*prof;nz=pz/r0*prof;
+   if(t<.42)c.copy(cB).lerp(cM,t/.42);else c.copy(cM).lerp(cT,(t-.42)/.58);if(n<.47||gul<.22)c.lerp(dk,.38*(1-air*.6));c.multiplyScalar(.86+.24*(.5+.5*Math.cos(ang+.36)))}
+  else c.copy(cT);
+  nx+=lx/ll*lean*h*t*t;nz+=lz/ll*lean*h*t*t;p.setXYZ(i,nx,t*h,nz);cols[i*3]=c.r;cols[i*3+1]=c.g;cols[i*3+2]=c.b}
+ g.setAttribute('color',new T.BufferAttribute(cols,3));g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true}));const base=H(x,z)-14;m.position.set(x,base,z);scene.add(m);return base+h}
+{let n=0,guard=0;const pk=[];while(n<30&&guard++<500){const x=MX+(rnd()-.5)*640,z=MZ+(rnd()-.55)*330;const dm=Math.hypot(x-MX,z-MZ);if(dm<55||z>-240)continue;if(pk.some(([a,b,r])=>Math.hypot(a-x,b-z)<r*.9))continue;
+  const h=Math.max(70,175-dm*.32+rnd()*55+(z<MZ?25:0)),r=h*.34+rnd()*12;pk.push([x,z,r]);peak(x,z,r,h);n++}
+ [[-300,-200,48,95],[-330,-60,52,85],[-260,-300,55,120],[300,-230,50,105]].forEach(a=>peak(...a))}
+const topY=peak(MX,MZ,78,240,12,.12);
+function ridgeRing(R,hmin,hvar,col,sc){const n=260,pos=[];const hf=a=>hmin+Math.pow(fbm(Math.cos(a)*sc+R*.01,Math.sin(a)*sc+3),1.6)*hvar*1.8;for(let i=0;i<n;i++){const a0=i/n*Math.PI*2,a1=(i+1)/n*Math.PI*2,h0=hf(a0),h1=hf(a1),x0=Math.cos(a0)*R,z0=Math.sin(a0)*R-150,x1=Math.cos(a1)*R,z1=Math.sin(a1)*R-150;pos.push(x0,-30,z0,x1,-30,z1,x1,h1,z1,x0,-30,z0,x1,h1,z1,x0,h0,z0)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));scene.add(new T.Mesh(g,new T.MeshBasicMaterial({color:col,fog:false,side:T.DoubleSide})))}
+ridgeRing(2200,60,300,'#9aacb0',7);ridgeRing(1800,40,240,'#7f959d',9);
+{const g=new T.Group();g.position.set(0,topY-1,-440);scene.add(g);const gold=new T.MeshLambertMaterial({color:0xe6b84a,emissive:0x5a3a08});
+ const wb=new T.Mesh(new T.BoxGeometry(9,5,7),gold);wb.position.y=2.5;g.add(wb);const r=hipRoof(6.4,5,3.6,1,'#e6b84a','#f0c767');r.position.y=5;r.traverse(o=>{if(o.isMesh)o.material=gold});g.add(r);
+ for(let i=0;i<30;i++){const a=i/30*Math.PI*2,rr=12.6;const w=box(2.8,3,.8,'#982a1c',Math.cos(a)*rr,.5,Math.sin(a)*rr,g);w.rotation.y=-a+Math.PI/2}}
+
+/* Longhushan danxia mesas */
+function mesa(x,z,r,h){const g=new T.CylinderGeometry(r*.86,r,h,24,12),p=g.attributes.position,cols=new Float32Array(p.count*3),a=new T.Color('#97392a'),b=new T.Color('#d06b44'),top=new T.Color('#5a4a33'),c=new T.Color();
+ for(let i=0;i<p.count;i++){let px=p.getX(i),py=p.getY(i),pz=p.getZ(i);const ang=Math.atan2(pz,px),rad=Math.hypot(px,pz);if(rad>.01){const k=1+(fbm(Math.cos(ang)*1.6+x,Math.sin(ang)*1.6+z)-.5)*.4;px*=k;pz*=k}p.setXYZ(i,px,py,pz);
+  const band=.5+.5*Math.sin(py*.8+fbm(px*.08,pz*.08)*5),groove=.82+.18*Math.abs(Math.sin(ang*13+x));c.copy(a).lerp(b,band).multiplyScalar(groove);if(py>h/2-.01&&rad<r*.8)c.copy(top);cols[i*3]=c.r;cols[i*3+1]=c.g;cols[i*3+2]=c.b}
+ g.setAttribute('color',new T.BufferAttribute(cols,3));g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true}));const base=H(x,z)-8;m.position.set(x,base+h/2,z);scene.add(m);
+ const cap=new T.Mesh(G('cap',()=>new T.SphereGeometry(1,14,8,0,Math.PI*2,0,Math.PI/2)),M('#355236'));cap.scale.set(r*.8,r*.16,r*.8);cap.position.set(x,base+h-.5,z);scene.add(cap)}
+[[150,-40,28,52],[176,32,25,66],[142,78,20,42],[205,-96,34,78],[232,44,30,58],[160,-128,24,48],[126,-80,16,34],[262,-14,40,92],[300,90,36,70],[128,120,22,40]].forEach(a=>mesa(...a));
+
+/* pines */
+{const N=380,IT=new T.InstancedMesh(new T.CylinderGeometry(.22,.38,4,5),M('#3b2a1e'),N),IC=new T.InstancedMesh(new T.ConeGeometry(2.6,7,7),M('#26402f'),N),IC2=new T.InstancedMesh(new T.ConeGeometry(2,4.5,7),M('#2f4d36'),N),m=new T.Matrix4(),q=new T.Quaternion(),s=new T.Vector3(),v=new T.Vector3();let n=0;
+ while(n<N){const a=rnd()*Math.PI*2,rr=95+rnd()*260,x=30+Math.cos(a)*rr*1.1,z=Math.sin(a)*rr;if(outside(x,z)<6||(x>-140&&x<60&&z<-80&&z>-230))continue;const h=H(x,z),k=.7+rnd()*.9;s.set(k,k,k);
+  m.compose(v.set(x,h+2*k,z),q,s);IT.setMatrixAt(n,m);m.compose(v.set(x,h+5.5*k,z),q,s);IC.setMatrixAt(n,m);m.compose(v.set(x,h+8.4*k,z),q,s);IC2.setMatrixAt(n,m);n++}
+ scene.add(IT,IC,IC2)}
+/* courtyard cypress */
+{const pts=[];for(let z=-8;z<=44;z+=8){if(z>-4&&z<28){pts.push([-21,z],[21,z])}else pts.push([-6,z],[6,z])}pts.push([-42,40],[42,40],[-42,-40],[42,-40],[-30,-56],[-50,-64],[70,16],[70,-16]);
+ const IC=new T.InstancedMesh(new T.ConeGeometry(1.4,9,8),M('#203a2b'),pts.length),IT=new T.InstancedMesh(new T.CylinderGeometry(.2,.3,2,5),M('#3b2a1e'),pts.length),m=new T.Matrix4();
+ pts.forEach(([x,z],i)=>{const h=H(x,z);m.makeTranslation(x,h+5.5,z);IC.setMatrixAt(i,m);m.makeTranslation(x,h+1,z);IT.setMatrixAt(i,m);addCirc(x,z,.6)});scene.add(IC,IT)}
+
+/* clouds */
+const cloudT=alphaTex(128,(u,v)=>{const r=u*u+v*v;if(r>=1)return 0;const b=(1-r)*(1-r);return b*(.25+1.1*fbm(u*2.4+5,v*2.4+9))-.04});
+const clouds=[];
+for(let i=0;i<16;i++){const m=new T.Mesh(G('cs',()=>new T.PlaneGeometry(1,1)),new T.MeshBasicMaterial({map:cloudT,transparent:true,opacity:.62+rnd()*.3,depthWrite:false,side:T.DoubleSide,color:0xf6f3ec}));m.rotation.x=-Math.PI/2;m.rotation.z=(rnd()-.5)*.6;const w=240+rnd()*280;m.scale.set(w,w*.42,1);m.position.set(-300+rnd()*600,48+rnd()*55,-260-rnd()*300);scene.add(m);clouds.push(m)}
+for(let i=0;i<26;i++){const sp=new T.Sprite(new T.SpriteMaterial({map:cloudT,color:0xf6f3ec,transparent:true,opacity:.45+rnd()*.35,depthWrite:false}));const a=rnd()*Math.PI*2,rr=220+rnd()*320;sp.position.set(Math.cos(a)*rr*1.2,40+rnd()*90,Math.sin(a)*rr*.8-200);const k=80+rnd()*120;sp.scale.set(k*2,k*.6,1);scene.add(sp);clouds.push(sp)}
+
+/* ---------- architecture ---------- */
+function hipRoof(W,D,h,lift,col,ridgeCol){const Rr=Math.max(0,W-D*.95);const cFL=[-W,lift,D],cFR=[W,lift,D],cBL=[-W,lift,-D],cBR=[W,lift,-D],mF=[0,0,D],mB=[0,0,-D],mL=[-W,0,0],mR=[W,0,0],rL=[-Rr,h,0],rR=[Rr,h,0];
+ const tris=[cFL,mF,rL,mF,rR,rL,mF,cFR,rR,cBR,mB,rR,mB,rL,rR,mB,cBL,rL,cFR,mR,rR,mR,cBR,rR,cBL,mL,rL,mL,cFL,rL];
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(tris.flat(),3));g.computeVertexNormals();
+ const grp=new T.Group();grp.add(new T.Mesh(g,M(col,true)));
+ if(ridgeCol){box(2*Rr+1.2,.42,.42,ridgeCol,0,h+.12,0,grp);box(.5,1,.5,ridgeCol,-Rr-.6,h+.5,0,grp);box(.5,1,.5,ridgeCol,Rr+.6,h+.5,0,grp)}
+ return grp}
+function plaque(text,w,h,vert,bg='#1b1410',fg='#e2b24c'){const n=[...text].length,cell=120;const tx=canvasTex(vert?180:n*cell+90,vert?n*cell+90:180,(g,cw,ch)=>{g.fillStyle=bg;g.fillRect(0,0,cw,ch);g.strokeStyle=fg;g.lineWidth=8;g.strokeRect(14,14,cw-28,ch-28);g.fillStyle=fg;g.font='900 96px "Noto Serif TC", serif';g.textAlign='center';g.textBaseline='middle';[...text].forEach((c,i)=>vert?g.fillText(c,cw/2,45+cell*(i+.5)):g.fillText(c,45+cell*(i+.5),ch/2+4))});
+ return new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tx}))}
+const plaques=[];const later=(f)=>plaques.push(f);
+function hall(o){const g=new T.Group();g.position.set(o.x,0,o.z);g.rotation.y=o.ry||0;scene.add(g);const pf=o.pf||0,w=o.w,d=o.d,h=o.h,stone='#9c988a';
+ if(pf){box(w+8,pf,d+7,stone,0,pf/2,0,g);[.75,.5,.25].forEach((k,i)=>box(8,pf*k,1,stone,0,pf*k/2,d/2+4+i,g))}
+ box(w,h,d,o.wall,0,pf+h/2,0,g);
+ const n=o.cols||6;for(let i=0;i<n;i++)cyl(.32,.36,h,'#a3301f',-w/2+.6+i*(w-1.2)/(n-1),pf+h/2,d/2+1.6,g,8);
+ box(w+.6,.7,.6,'#5d2416',0,pf+h-.1,d/2+1.6,g);
+ const dn=o.doors||3;for(let i=0;i<dn;i++){box(2.4,h*.72,.14,'#5a2414',(i-(dn-1)/2)*3.4,pf+h*.36,d/2+.07,g);box(1.8,h*.4,.16,'#7d3a1c',(i-(dn-1)/2)*3.4,pf+h*.45,d/2+.08,g)}
+ if(o.dbl){const r1=hipRoof(w/2+2.6,d/2+3.2,2.2,1.1,o.roof);r1.position.y=pf+h+.25;g.add(r1);box(w*.72,2.8,d*.62,o.wall,0,pf+h+1.6,0,g);const r2=hipRoof(w*.36+2.4,d*.31+2.4,d*.42,1.1,o.roof,o.ridge);r2.position.y=pf+h+2.9;g.add(r2)}
+ else{const r1=hipRoof(w/2+2.6,d/2+3.2,d*.42,1.1,o.roof,o.ridge);r1.position.y=pf+h+.25;g.add(r1)}
+ if(o.plaque)later(()=>{const p=plaque(o.plaque,o.plaque.length*1.1+.6,1.5);p.position.set(0,pf+h-1.1,d/2+1.95);g.add(p)});
+ if(!o.ry)addBox(o.x-w/2-.5,o.x+w/2+.5,o.z-d/2-.5,o.z+d/2+2);else addBox(o.x-d/2-2,o.x+d/2+.5,o.z-w/2-.5,o.z+w/2+.5);
+ return g}
+function wall(x0,z0,x1,z1,col,cap){const len=Math.hypot(x1-x0,z1-z0),cx=(x0+x1)/2,cz=(z0+z1)/2;let hm=0;for(let k=0;k<=8;k++)hm=Math.max(hm,H(x0+(x1-x0)*k/8,z0+(z1-z0)*k/8));
+ const g=new T.Group();g.position.set(cx,hm,cz);g.rotation.y=-Math.atan2(z1-z0,x1-x0);scene.add(g);box(len,7,.7,col,0,-.5,0,g);box(len+.2,.4,1.2,cap,0,3.2,0,g);box(len+.2,.3,.6,cap,0,3.5,0,g);
+ addBox(Math.min(x0,x1)-.45,Math.max(x0,x1)+.45,Math.min(z0,z1)-.45,Math.max(z0,z1)+.45)}
+
+/* main compound walls */
+const WR='#8f2a1d',WC='#3e5249';
+[[-50,50,-5,50],[5,50,50,50],[-50,-50,-36,-50],[-30,-50,50,-50],[-50,-50,-50,50],[50,-50,50,-3],[50,3,50,50]].forEach(a=>wall(...a,WR,WC));
+/* Tianshi mansion walls */
+const TW='#d6cfbf',TC='#3a3b3d';
+[[62,-22,62,-5],[62,5,62,22],[62,-22,104,-22],[62,22,104,22],[104,-22,104,22]].forEach(a=>wall(...a,TW,TC));
+
+/* 三清殿 */
+hall({x:0,z:-33,w:22,d:12,h:6,pf:1.5,wall:'#9b2b1d',roof:'#3f7a62',ridge:'#d8a83c',dbl:true,cols:6,doors:3,plaque:'三清殿'});
+/* side halls */
+hall({x:-34,z:-20,ry:Math.PI/2,w:16,d:8,h:4.5,wall:'#93301f',roof:'#3f7a62',ridge:'#c99a3a',cols:5,doors:3,plaque:'玄帝殿'});
+hall({x:34,z:-20,ry:-Math.PI/2,w:16,d:8,h:4.5,wall:'#93301f',roof:'#3f7a62',ridge:'#c99a3a',cols:5,doors:3,plaque:'藏經閣'});
+/* 天師府 hall */
+hall({x:95,z:0,ry:-Math.PI/2,w:18,d:10,h:5,pf:.8,wall:'#8c2a1e',roof:'#3a3d40',ridge:'#26282a',cols:6,doors:3,plaque:'萬法宗壇'});
+
+/* gate (天師府) */
+function gate(x,z,ry,title,cL,cR,roof,wallc){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);
+ box(3.6,5.2,3,wallc,-4.1,2.6,0,g);box(3.6,5.2,3,wallc,4.1,2.6,0,g);box(4.8,1.1,3,wallc,0,4.65,0,g);
+ const r=hipRoof(7.4,2.6,2.6,.8,roof,'#26282a');r.position.y=5.2;g.add(r);
+ cyl(.3,.34,4.2,'#a3301f',-2.4,2.1,1.6,g,8);cyl(.3,.34,4.2,'#a3301f',2.4,2.1,1.6,g,8);
+ later(()=>{const p=plaque(title,5,1.2);p.position.set(0,4.55,1.56);g.add(p);const a=plaque(cL,.75,3.1,true,'#982a1c','#f3d58a');a.position.set(3.3,2.3,1.56);g.add(a);const b=plaque(cR,.75,3.1,true,'#982a1c','#f3d58a');b.position.set(-3.3,2.3,1.56);g.add(b)});
+ const c=Math.cos(ry),s=Math.sin(ry);[[-4.1],[4.1]].forEach(([lx])=>{const wx=x+lx*c,wz=z-lx*s;addBox(wx-1.9,wx+1.9,wz-1.9,wz+1.9)})}
+gate(62,0,-Math.PI/2,'嗣漢天師府','知足不辱','知止不殆','#3a3d40','#d6cfbf');
+
+/* paifang 山門 */
+{const g=new T.Group();g.position.set(0,0,62);scene.add(g);
+ [[-6.6,6.4],[-2.3,8],[2.3,8],[6.6,6.4]].forEach(([x,h])=>{cyl(.34,.38,h,'#a3301f',x,h/2,0,g,10);box(1.1,.8,1.1,'#8c8a80',x,.4,0,g);addCirc(x,62,.6)});
+ box(14,.6,.5,'#6f1d14',0,5.8,0,g);box(5,.6,.5,'#6f1d14',0,7.5,0,g);
+ const r1=hipRoof(2.7,1.1,1.1,.5,'#d4a23c','#f0c767');r1.position.set(-4.45,6.15,0);g.add(r1);const r2=hipRoof(2.7,1.1,1.1,.5,'#d4a23c','#f0c767');r2.position.set(4.45,6.15,0);g.add(r2);
+ const r3=hipRoof(3.6,1.4,1.5,.6,'#d4a23c','#f0c767');r3.position.set(0,7.85,0);g.add(r3);
+ later(()=>{const p=plaque('致虛觀',3.4,1.15);p.position.set(0,6.65,.32);g.add(p);const a=plaque('致虛極',.62,2.4,true,'#982a1c','#f3d58a');a.position.set(2.3,3.3,.42);g.add(a);const b=plaque('守靜篤',.62,2.4,true,'#982a1c','#f3d58a');b.position.set(-2.3,3.3,.42);g.add(b)})}
+
+/* stone paths & plaza */
+const stoneTex=canvasTex(128,128,(g)=>{g.fillStyle='#8f8b7f';g.fillRect(0,0,128,128);for(let y=0;y<4;y++)for(let x=0;x<2;x++){const v=128+Math.floor(rnd()*30);g.fillStyle=`rgb(${v},${v-4},${v-14})`;g.fillRect(x*64+(y%2)*32+2,y*32+2,60,28)}});stoneTex.wrapS=stoneTex.wrapT=T.RepeatWrapping;
+function path(x,z,w,l,ry){const t=stoneTex.clone();t.needsUpdate=true;t.repeat.set(w/4,l/4);const m=new T.Mesh(new T.PlaneGeometry(w,l),new T.MeshLambertMaterial({map:t}));m.rotation.x=-Math.PI/2;m.rotation.z=ry||0;m.position.set(x,groundH(x,z)+.03,z);scene.add(m)}
+path(0,26,6,96);path(56,0,4,12,Math.PI/2);path(75,0,4,18,Math.PI/2);path(0,12,36,26);
+{const tx=canvasTex(256,256,(g)=>{g.translate(128,128);g.fillStyle='#d9d3c3';g.beginPath();g.arc(0,0,124,0,Math.PI*2);g.fill();g.fillStyle='#3b4743';g.beginPath();g.arc(0,0,120,-Math.PI/2,Math.PI/2);g.arc(0,60,60,Math.PI/2,-Math.PI/2,true);g.arc(0,-60,60,Math.PI/2,-Math.PI/2);g.fill();g.beginPath();g.arc(0,-60,15,0,Math.PI*2);g.fill();g.fillStyle='#d9d3c3';g.beginPath();g.arc(0,60,15,0,Math.PI*2);g.fill()});
+ const m=new T.Mesh(new T.CircleGeometry(5,48),new T.MeshLambertMaterial({map:tx}));m.rotation.x=-Math.PI/2;m.position.set(0,.06,12);scene.add(m)}
+
+/* 洗心池 */
+{const x=-24,z=34;const w=new T.Mesh(new T.CircleGeometry(6,40),new T.MeshLambertMaterial({color:0x2f5e5a,transparent:true,opacity:.92}));w.rotation.x=-Math.PI/2;w.position.set(x,.12,z);scene.add(w);
+ const rim=new T.Mesh(new T.TorusGeometry(6.2,.38,6,40),M('#9c988a'));rim.rotation.x=-Math.PI/2;rim.position.set(x,.15,z);scene.add(rim);addCirc(x,z,6.7);
+ for(let i=0;i<7;i++){const a=rnd()*6.28,r=1+rnd()*4;const p=new T.Mesh(G('lily',()=>new T.CircleGeometry(.55,10)),M('#4f7a3e'));p.rotation.x=-Math.PI/2;p.position.set(x+Math.cos(a)*r,.16,z+Math.sin(a)*r);scene.add(p)}
+ box(1.1,2.4,.4,'#4a4f4a',x+5,1.2,z+7.6);addBox(x+4.3,x+5.7,z+7.2,z+8);later(()=>{const p=plaque('洗心池',.8,2,true,'#4a4f4a','#eef0ea');p.position.set(x+5,1.3,z+7.82);scene.add(p)})}
+
+/* 香爐 */
+const stickTips=[];const stickMeshes=[];
+{const x=0,z=-17,g=new T.Group();g.position.set(x,0,z);scene.add(g);const br='#6e5a36';
+ [[.9,0],[-.45,.78],[-.45,-.78]].forEach(([a,b])=>cyl(.12,.16,.9,'#4a3a22',a,.45,b,g,6));
+ const bowl=new T.Mesh(new T.SphereGeometry(1.35,18,10,0,Math.PI*2,Math.PI/2,Math.PI/2),M(br,true));bowl.position.y=2.05;g.add(bowl);
+ cyl(1.36,1.36,.2,'#857049',0,2.05,0,g,18);cyl(1.2,1.2,.05,'#6b6458',0,2.08,0,g,18);
+ [-1,1].forEach(s=>{const e=new T.Mesh(G('ear',()=>new T.TorusGeometry(.32,.08,6,10)),M(br));e.position.set(s*1.2,2.4,0);e.rotation.y=Math.PI/2;g.add(e)});
+ [-.4,0,.4].forEach((dx,i)=>{const s=cyl(.025,.025,1.2,'#b5482a',dx,2.65,(i-1)*.15,g,5);s.visible=false;const t=new T.Mesh(G('tip',()=>new T.SphereGeometry(.05,6,4)),new T.MeshBasicMaterial({color:0xffa23f}));t.position.set(dx,3.26,(i-1)*.15);t.visible=false;g.add(t);stickMeshes.push(s,t);stickTips.push([x+dx,3.28,z+(i-1)*.15])});
+ addCirc(x,z,1.7)}
+/* 籤桌 */
+{const x=-9,z=-18;box(2,.9,1.1,'#6a2416',x,.45,z);box(2.2,.08,1.3,'#8a3a1c',x,.93,z);cyl(.2,.2,.55,'#a87a3c',x,1.25,z,null,10);for(let i=0;i<7;i++){const s=cyl(.02,.02,.7,'#e0c890',x+(i-3)*.04,1.6,z,null,4);s.rotation.z=(i-3)*.08}addBox(x-1.1,x+1.1,z-.7,z+.7)}
+/* 化寶爐 */
+let furnaceGlow;
+{const x=10,z=-18,g=new T.Group();g.position.set(x,0,z);scene.add(g);box(2.8,.5,2.8,'#8c8a80',0,.25,0,g);box(2.1,2.4,2.1,'#7a3324',0,1.7,0,g);
+ const r=hipRoof(1.5,1.5,1,.25,'#3a3d40','#26282a');r.position.y=2.9;g.add(r);cyl(.25,.3,1.2,'#5a2a1c',0,4.2,0,g,8);
+ furnaceGlow=new T.Mesh(new T.PlaneGeometry(.9,.9),new T.MeshBasicMaterial({color:0xff8a2a}));furnaceGlow.position.set(0,1.4,1.06);g.add(furnaceGlow);addCirc(x,z,1.6)}
+
+/* 天師府 書符案、旗 */
+{const x=80,z=0;box(1.3,.9,2.6,'#4a2a18',x,.45,z);box(1.5,.08,2.8,'#6a3a20',x,.93,z);const pa=new T.Mesh(new T.PlaneGeometry(.7,1.1),M('#e9cf5f'));pa.rotation.x=-Math.PI/2;pa.rotation.z=Math.PI/2;pa.position.set(x,.98,z);scene.add(pa);
+ cyl(.12,.12,.06,'#b0281a',x,1,z+.95,null,10);const bru=cyl(.02,.02,.5,'#3a2a1a',x+.2,1.02,z-.8,null,5);bru.rotation.x=Math.PI/2;
+ [[-1.1],[1.1]].forEach(([d])=>{cyl(.06,.06,.4,'#c8301f',x,1.15,z+d,null,6);const f=new T.Mesh(G('fl',()=>new T.SphereGeometry(.06,6,4)),new T.MeshBasicMaterial({color:0xffd070}));f.position.set(x,1.42,z+d);scene.add(f)});addBox(x-.8,x+.8,z-1.5,z+1.5);
+ [[74,-12],[74,12]].forEach(([fx,fz],i)=>{cyl(.1,.12,10,'#5a3a1c',fx,5,fz,null,6);addCirc(fx,fz,.4);later(()=>{const b=plaque('道經師寶',1.3,5.4,true,'#d9b23a','#a3201a');b.position.set(fx,6.6,fz+.04*(i?1:-1));b.rotation.y=-Math.PI/2;b.material.side=T.DoubleSide;scene.add(b)})})}
+
+/* 坐忘亭 */
+let zStick;
+{const x=-40,z=-66,h=H(x,z),g=new T.Group();g.position.set(x,h,z);scene.add(g);cyl(3.8,4,.6,'#9c988a',0,.1,0,g,6);
+ for(let i=0;i<6;i++){const a=i/6*Math.PI*2;cyl(.18,.2,3.2,'#a3301f',Math.cos(a)*3.1,2,Math.sin(a)*3.1,g,8);addCirc(x+Math.cos(a)*3.1,z+Math.sin(a)*3.1,.35)}
+ const roof=new T.Mesh(new T.ConeGeometry(5,2.8,6,1,true),M('#3f7a62',true));roof.position.y=4.95;g.add(roof);cyl(.12,.18,.6,'#d8a83c',0,6.6,0,g,6);const fin=new T.Mesh(new T.SphereGeometry(.28,10,8),M('#e2b24c'));fin.position.y=7;g.add(fin);
+ cyl(.45,.5,.18,'#b08a3a',0,.49,0,g,14);cyl(.22,.18,.3,'#6e5a36',0,.55,-2.6,g,10);zStick=cyl(.02,.02,.7,'#b5482a',0,1.05,-2.6,g,5);
+ later(()=>{const p=plaque('坐忘亭',2.4,.8);p.position.set(0,3.35,2.75);g.add(p)})}
+/* small bridges of stone steps north gap → pavilion */
+for(let i=0;i<6;i++){const x=-33-i*1.2,z=-51-i*2.2;const s=box(2.4,.25,1.2,'#8f8b7f',x,H(x,z)+.08,z);s.rotation.y=.5}
+
+/* cranes */
+function crane(){const g=new T.Group();const w=M('#f4f2ec'),bk=M('#1d1d1d');const b=new T.Mesh(G('cb',()=>new T.SphereGeometry(1,10,8)),w);b.scale.set(2.2,.8,.8);g.add(b);
+ const nk=new T.Mesh(G('cn',()=>new T.CylinderGeometry(.18,.25,2.6,6)),w);nk.rotation.z=-1.25;nk.position.set(2.8,.5,0);g.add(nk);const hd=new T.Mesh(G('ch',()=>new T.SphereGeometry(.38,8,6)),w);hd.position.set(4,.9,0);g.add(hd);const cap=new T.Mesh(G('cc',()=>new T.SphereGeometry(.2,6,4)),M('#c8201a'));cap.position.set(4.05,1.2,0);g.add(cap);
+ const bill=new T.Mesh(G('bl',()=>new T.ConeGeometry(.1,1,5)),M('#6a6a50'));bill.rotation.z=-Math.PI/2;bill.position.set(4.8,.85,0);g.add(bill);const lg=new T.Mesh(G('lg',()=>new T.CylinderGeometry(.06,.06,3,4)),bk);lg.rotation.z=Math.PI/2.2;lg.position.set(-3.4,-.3,0);g.add(lg);
+ const wings=[];[-1,1].forEach(s=>{const p=new T.Group();p.position.set(.3,.3,s*.5);const wm=new T.Mesh(G('wg',()=>new T.PlaneGeometry(2.6,4.4)),M('#f4f2ec',true));wm.rotation.x=Math.PI/2;wm.position.z=s*2.2;p.add(wm);const tip=new T.Mesh(G('wt',()=>new T.PlaneGeometry(1.2,1.6)),M('#1d1d1d',true));tip.rotation.x=Math.PI/2;tip.position.set(-.8,0,s*3.8);p.add(tip);g.add(p);wings.push([p,s])});
+ g.scale.setScalar(1.4);scene.add(g);return{g,wings}}
+const cranes=[crane(),crane()];
+
+/* ---------- daoist figures ---------- */
+const SKIN='#e0b994';
+function figure(robe,sash,beard){const root=new T.Group();
+ const skirt=new T.Mesh(G('sk',()=>new T.CylinderGeometry(.24,.42,.95,12)),M(robe));skirt.position.y=.475;root.add(skirt);
+ const ft=[-1,1].map(s=>box(.11,.07,.26,'#1a1a1a',s*.12,.035,.05,root));
+ const hips=new T.Group();hips.position.y=.95;root.add(hips);const torso=new T.Group();hips.add(torso);
+ cyl(.19,.24,.62,robe,0,.31,0,torso,10);cyl(.245,.245,.09,sash,0,.06,0,torso,10);cyl(.11,.12,.06,'#f1eee6',0,.6,0,torso,10);
+ const head=new T.Group();head.position.y=.62;torso.add(head);cyl(.05,.06,.1,SKIN,0,.04,0,head,6);
+ const face=new T.Mesh(G('hd',()=>new T.SphereGeometry(.118,12,10)),M(SKIN));face.position.y=.17;head.add(face);
+ const hair=new T.Mesh(G('hr',()=>new T.SphereGeometry(.124,12,8,0,Math.PI*2,0,Math.PI*.55)),M('#151515'));hair.position.set(0,.18,-.015);hair.rotation.x=-.35;head.add(hair);
+ const bun=new T.Mesh(G('bn',()=>new T.SphereGeometry(.058,8,6)),M('#151515'));bun.position.set(0,.31,-.02);head.add(bun);const pin=cyl(.008,.008,.18,'#d8a83c',0,.31,-.02,head,4);pin.rotation.z=Math.PI/2;
+ if(beard){const bd=new T.Mesh(G('bd',()=>new T.ConeGeometry(.055,.2,6)),M('#555049'));bd.rotation.x=Math.PI;bd.position.set(0,.03,.08);head.add(bd)}
+ const arm=s=>{const sh=new T.Group();sh.position.set(s*.25,.56,0);torso.add(sh);cyl(.075,.1,.32,robe,0,-.16,0,sh,8);const el=new T.Group();el.position.y=-.32;sh.add(el);cyl(.08,.13,.3,robe,0,-.15,0,el,8);cyl(.131,.131,.03,'#f1eee6',0,-.29,0,el,8);const hd=new T.Mesh(G('hn',()=>new T.SphereGeometry(.048,8,6)),M(SKIN));hd.position.y=-.32;el.add(hd);return[sh,el]};
+ const [lS,lE]=arm(1),[rS,rE]=arm(-1);
+ return{root,skirt,ft,hips,torso,head,lS,lE,rS,rE}}
+const P=(s,tw,l,st,Lf,Ls,Le,Rf,Rs,Re)=>({s,tw,l,st,Lf,Ls,Le,Rf,Rs,Re}),PK=['s','tw','l','st','Lf','Ls','Le','Rf','Rs','Re'];
+const N0=P(0,0,0,.35,2,8,8,2,8,8);
+const MOVES=[
+['起勢','兩腳與肩同寬，兩臂慢慢前平舉，屈膝鬆胯，兩掌輕按',[[P(0,0,0,.5,2,10,10,2,10,10),2,'靜'],[P(.02,0,0,.5,85,8,14,85,8,14),4,'吸'],[P(.16,0,0,.5,35,10,45,35,10,45),4,'呼']]],
+['野馬分鬃','轉腰分手，一手斜上如分馬鬃，一手按於胯旁',[[P(.18,25,4,.75,62,30,25,12,18,30),4,'吸'],[P(.18,-25,4,.75,12,18,30,62,30,25),4,'呼'],[P(.18,25,4,.75,62,30,25,12,18,30),4,'吸']]],
+['白鶴亮翅','兩手先合抱，一手上提至額前，一手按於胯旁，身形輕靈',[[P(.12,-15,0,.45,45,8,75,45,8,75),3,'吸'],[P(.12,10,-3,.45,14,25,25,150,22,40),4,'呼']]],
+['摟膝拗步','一手摟過膝前，一手由耳旁向前推出，弓步前進',[[P(.2,25,6,.85,18,40,25,80,0,15),4,'呼'],[P(.2,-25,6,.85,80,0,15,18,40,25),4,'吸'],[P(.2,25,6,.85,18,40,25,80,0,15),4,'呼']]],
+['手揮琵琶','重心後坐，兩手前後相合，如懷抱琵琶',[[P(.14,-10,-3,.5,70,10,52,52,5,72),4,'吸']]],
+['雲手','兩手輪流在面前劃圓，以腰為軸，如雲行天',[[P(.15,35,0,1,78,25,62,25,20,30),3.5,'吸'],[P(.15,-35,0,1,25,20,30,78,25,62),3.5,'呼'],[P(.15,35,0,1,78,25,62,25,20,30),3.5,'吸'],[P(.15,-35,0,1,25,20,30,78,25,62),3.5,'呼']]],
+['單鞭','一手成勾，一手向前推出，兩臂展開如鞭',[[P(.2,20,3,.95,75,70,12,75,70,12),5,'呼']]],
+['攬雀尾','掤、捋、擠、按，四勢相連，如攬雀尾',[[P(.16,10,2,.7,70,15,62,35,10,50),3,'吸'],[P(.16,-25,-3,.7,45,10,82,30,10,72),3,'呼'],[P(.18,5,5,.7,72,0,58,66,0,72),3,'吸'],[P(.2,0,6,.7,82,10,15,82,10,15),3,'呼']]],
+['收勢','兩臂慢慢下落，氣沉丹田，靜立片刻',[[P(.08,0,0,.5,80,10,15,80,10,15),3,'吸'],[P(0,0,0,.4,2,10,10,2,10,10),5,'呼'],[P(0,0,0,.4,2,10,10,2,10,10),3,'靜']]]];
+const KF=[];let LEN=0;MOVES.forEach((m,mi)=>m[2].forEach(k=>{KF.push({p:k[0],d:k[1],b:k[2],mi,t0:LEN});LEN+=k[1]}));
+const REST=6;
+function kfAt(t){if(t<=0)return -1;for(let i=0;i<KF.length;i++)if(t<KF[i].t0+KF[i].d)return i;return KF.length}
+const tmpP={};
+function poseAt(t){const i=kfAt(t);if(i<0)return N0;if(i>=KF.length)return KF[KF.length-1].p;const k=KF[i],a=i?KF[i-1].p:N0,u=(t-k.t0)/k.d,e=u*u*(3-2*u);for(const key of PK)tmpP[key]=a[key]+(k.p[key]-a[key])*e;return tmpP}
+function applyPose(f,p){const hh=.95-p.s;f.hips.position.y=hh;f.skirt.scale.set(1+p.st*.25,hh/.95,1);f.skirt.position.y=hh/2;f.torso.rotation.set(p.l*R,p.tw*R,0);f.head.rotation.y=-p.tw*.35*R;
+ f.lS.rotation.set(-p.Lf*R,0,p.Ls*R);f.rS.rotation.set(-p.Rf*R,0,-p.Rs*R);f.lE.rotation.x=-p.Le*R;f.rE.rotation.x=-p.Re*R;f.ft[0].position.x=-(.1+p.st*.16);f.ft[1].position.x=.1+p.st*.16}
+const crew=[];
+{const lead=figure('#1d2230','#c99a3a',true);lead.root.position.set(0,0,3);scene.add(lead.root);crew.push({f:lead,off:0});addCirc(0,3,.5);
+ const robes=['#31476b','#2b3e5e','#3b5478','#4f5f74'];let i=0;
+ for(const z of [8,12,16])for(const x of [-7.5,-2.5,2.5,7.5]){if(z===16&&x===7.5)continue;const f=figure(robes[i%4],'#d9c9a0',i%5===2);f.root.position.set(x,0,z);f.root.rotation.y=Math.PI;scene.add(f.root);crew.push({f,off:.08+rnd()*.35});addCirc(x,z,.5);i++}}
+const me=figure('#ecebe4','#a3301f',false);me.root.position.set(7.5,0,16);me.root.rotation.y=Math.PI;me.root.visible=false;scene.add(me.root);
+/* 讀經室 interior (below ground) */
+const BK={cv:document.createElement('canvas')};BK.cv.width=1024;BK.cv.height=512;BK.ctx=BK.cv.getContext('2d');BK.tex=new T.CanvasTexture(BK.cv);BK.tex.anisotropy=8;let bookMesh;
+const R0=new T.Vector3(0,-320,0);const lamps=[];let elder;
+{const g=new T.Group();g.position.copy(R0);scene.add(g);
+ const shell=new T.Mesh(new T.BoxGeometry(14,6,12),new T.MeshLambertMaterial({color:0x5a2a1a,side:T.BackSide}));shell.position.y=3;g.add(shell);
+ box(14,.2,12,'#3b2618',0,0,0,g);box(14,.3,.3,'#2a1a10',0,5.7,-5.85,g);
+ for(let i=0;i<4;i++)cyl(.22,.25,6,'#7a2316',-6.6+i%2*13.2,3,i<2?-5.6:5.6,g,8);
+ [-4.7,4.7].forEach(cx=>{box(3.6,4.2,.9,'#432616',cx,2.1,-5.5,g);for(let r=0;r<4;r++){box(3.4,.08,.8,'#2a180e',cx,.6+r*1,-5.45,g);for(let c=0;c<7;c++){const sc=cyl(.11,.11,.7,['#d9c27a','#a33a22','#e8dcc0','#c9a24a'][(r+c)%4],cx-1.4+c*.47,.78+r*1,-5.3,g,8);sc.rotation.x=Math.PI/2}}});
+ box(3,.9,1,'#5a2416',0,.45,-5.2,g);box(3.2,.08,1.2,'#7a3a1c',0,.92,-5.2,g);cyl(.22,.18,.3,'#6e5a36',0,1.1,-5.2,g,10);
+ box(2.4,.5,1.1,'#4a2a18',0,.25,-1.4,g);box(2.6,.06,1.3,'#6a3a20',0,.52,-1.4,g);
+ const muyu=new T.Mesh(new T.SphereGeometry(.2,12,10),M('#8a3a1c'));muyu.scale.set(1.2,.85,1);muyu.position.set(.85,.68,-1.35);g.add(muyu);
+ cyl(.02,.02,.4,'#3a2a1a',1.05,.6,-1.6,g,4).rotation.z=1.2;cyl(.1,.06,.12,'#d8a83c',-.85,.82,-1.35,g,10);cyl(.012,.012,.3,'#3a2a1a',-.85,.65,-1.35,g,4);
+ cyl(.55,.6,.16,'#b08a3a',0,.08,-2.5,g,14);cyl(.5,.55,.16,'#b08a3a',0,.08,2.2,g,14);
+ elder=figure('#26324a','#c99a3a',true);elder.root.position.set(0,.1,-2.5);g.add(elder.root);elder.head.children.forEach(o=>{if(o.geometry&&o.geometry.type==='ConeGeometry'){o.scale.set(1.2,1.9,1.2);o.position.y=-.02;o.material=M('#c9c4b8')}});
+ [[-1.7,-1.9],[1.7,-1.9],[-1,-5.2],[1,-5.2]].forEach(([x,z],i)=>{const h=i<2?1.3:1.25;if(i<2){cyl(.04,.06,1.2,'#3a2a1a',x,.6,z,g,6);cyl(.14,.1,.1,'#8a6a2a',x,1.22,z,g,8)}else cyl(.05,.05,.3,'#c8301f',x,1.1,z,g,6);
+  const f=new T.Sprite(new T.SpriteMaterial({map:soft,color:0xffb050,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));f.scale.set(.5,.7,1);f.position.set(x,h+.12,z);g.add(f);lamps.push(f)});
+ const win=new T.Mesh(new T.PlaneGeometry(2.2,2.6),new T.MeshBasicMaterial({color:0xf5e2b0}));win.rotation.y=Math.PI/2;win.position.set(-6.95,3,0);g.add(win);
+ for(let i=0;i<5;i++)box(.06,2.6,.06,'#3a1a10',-6.9,3,-1.1+i*.55,g);for(let i=0;i<5;i++)box(.06,.06,2.2,'#3a1a10',-6.9,1.7+i*.65,0,g);
+ const shaft=new T.Mesh(new T.PlaneGeometry(6,2.2),new T.MeshBasicMaterial({color:0xffe6b0,transparent:true,opacity:.1,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));shaft.position.set(-4,1.8,0);shaft.rotation.set(0,Math.PI/2,-.5);shaft.rotation.order='YXZ';g.add(shaft);
+ const pl=new T.PointLight(0xffc27a,1.4,24,1.5);pl.position.set(0,3.2,-.5);g.add(pl);
+ later(()=>{const tx=canvasTex(256,480,(c,w,h)=>{c.fillStyle='#3a2a1a';c.fillRect(0,0,w,h);c.fillStyle='#efe6cf';c.fillRect(18,40,w-36,h-80);c.fillStyle='#1d1712';c.font='700 190px "LXGW WenKai TC","Noto Serif TC",serif';c.textAlign='center';c.textBaseline='middle';c.fillText('道',w/2,h/2-10);c.fillStyle='#b0281a';c.fillRect(w-70,h-110,30,30)});
+  const sc=new T.Mesh(new T.PlaneGeometry(1.7,3.2),new T.MeshBasicMaterial({map:tx}));sc.position.set(0,3.3,-5.88);g.add(sc);
+})
+ bookMesh=new T.Mesh(new T.PlaneGeometry(1.2,.6),new T.MeshBasicMaterial({map:BK.tex,color:0xf2e8d0}));bookMesh.rotation.x=-Math.PI/2+.25;bookMesh.position.set(0,.68,-1.2);g.add(bookMesh);const bb=box(1.26,.04,.64,'#6a2a16',0,.655,-1.205,g);bb.rotation.x=.25}
+
+/* ---------- particles ---------- */
+const PN=520,pp=new Float32Array(PN*3),pa=new Float32Array(PN),psz=new Float32Array(PN),pc=new Float32Array(PN*3),PS=[];for(let i=0;i<PN;i++)PS.push({l:0,m:0,vx:0,vy:0,vz:0,t:0});
+const pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(pp,3));pg.setAttribute('a',new T.BufferAttribute(pa,1));pg.setAttribute('s',new T.BufferAttribute(psz,1));pg.setAttribute('col',new T.BufferAttribute(pc,3));
+pMat=new T.ShaderMaterial({uniforms:{map:{value:soft},sc:{value:500}},transparent:true,depthWrite:false,
+ vertexShader:'attribute float a;attribute float s;attribute vec3 col;varying float va;varying vec3 vc;uniform float sc;void main(){va=a;vc=col;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=s*sc/max(.1,-mv.z);gl_Position=projectionMatrix*mv;}',
+ fragmentShader:'uniform sampler2D map;varying float va;varying vec3 vc;void main(){vec4 t=texture2D(map,gl_PointCoord);gl_FragColor=vec4(vc,t.a*va);}'});
+const pts=new T.Points(pg,pMat);pts.frustumCulled=false;scene.add(pts);
+let pi=0;function emit(x,y,z,type){const i=pi;pi=(pi+1)%PN;const p=PS[i];p.l=0;p.t=type;p.m=type?.6+Math.random()*.5:3.6+Math.random()*2;pp[i*3]=x+(Math.random()-.5)*(type?.6:.06);pp[i*3+1]=y;pp[i*3+2]=z+(Math.random()-.5)*(type?.3:.06);p.vx=(Math.random()-.5)*(type?.4:.12);p.vy=type?1.4+Math.random()*1.2:.45+Math.random()*.3;p.vz=(Math.random()-.5)*(type?.2:.12)}
+function stepP(dt,time){for(let i=0;i<PN;i++){const p=PS[i];if(!p.m){pa[i]=0;continue}p.l+=dt;if(p.l>=p.m){p.m=0;pa[i]=0;continue}const k=p.l/p.m;
+ pp[i*3]+=(p.vx+(p.t?0:Math.sin(time*.8+i)*.12))*dt;pp[i*3+1]+=p.vy*dt;pp[i*3+2]+=p.vz*dt;
+ if(p.t){psz[i]=.4*(1-k)+.12;pa[i]=1-k;pc[i*3]=1;pc[i*3+1]=.5+.45*(1-k);pc[i*3+2]=.18}else{psz[i]=.12+k*1.5;pa[i]=Math.sin(Math.PI*k)*.42;pc[i*3]=.94;pc[i*3+1]=.93;pc[i*3+2]=.9}}
+ pg.attributes.position.needsUpdate=pg.attributes.a.needsUpdate=pg.attributes.s.needsUpdate=pg.attributes.col.needsUpdate=true}
+let lit=0,burn=0,sitting=false;const em={x:0};
+function emitters(dt){em.x+=dt;
+ for(let i=0;i<lit;i++)if(Math.random()<dt*4)emit(...stickTips[i],0);
+ if(Math.random()<dt*1.2)emit(10,4.9,-18,0);
+ const fr=burn>0?45:5;if(Math.random()<dt*fr)emit(10,1.2,-16.85,1);if(burn>0&&Math.random()<dt*14)emit(10,4.9,-18,0);
+ if(sitting&&Math.random()<dt*4){const h=H(-40,-66);emit(-40,h+.75+zStick.scale.y*.7,-68.6,0)}}
+
+/* ---------- stations ---------- */
+const ST=[
+ {id:'xixin',n:'洗心池',v:'吐納九息',x:-24,z:34,r:9.6,sx:-24,sz:43,lx:-24,lz:34},
+ {id:'lian',n:'練功廣場',v:'加入道兄練拳',x:0,z:12,r:13,sx:0,sz:30,lx:0,lz:8},
+ {id:'xiang',n:'三清殿',v:'上香',x:0,z:-17,r:7.5,sx:0,sz:-11,lx:0,lz:-30},
+ {id:'qian',n:'籤桌',v:'問道求籤',x:-9,z:-18,r:5.2,sx:-9,sz:-14,lx:-9,lz:-18},
+ {id:'lu',n:'化寶爐',v:'焚紙放下',x:10,z:-18,r:5.2,sx:10,sz:-14,lx:10,lz:-18},
+ {id:'fu',n:'天師府',v:'看道長書符',x:80,z:0,r:7,sx:75,sz:0,lx:85,lz:0},
+ {id:'zuo',n:'坐忘亭',v:'坐一炷香',x:-40,z:-66,r:4.5,sx:-40,sz:-63,lx:-40,lz:-300},
+ {id:'jing',n:'藏經閣',v:'進讀經室',x:21,z:-20,r:7,sx:15,sz:-20,lx:34,lz:-20}];
+const PLACES=[{n:'山門',v:'起點・牌坊',sx:0,sz:82,lx:0,lz:40},...ST,{n:'天師府大門',v:'龍虎山正一',sx:52,sz:0,lx:70,lz:0}];
+const ringM=new T.MeshBasicMaterial({color:0xf3d58a,transparent:true,opacity:.6,depthWrite:false});
+ST.forEach(s=>{if(s.id==='lian'||s.id==='zuo')return;const r=new T.Mesh(G('ring',()=>new T.RingGeometry(.75,.95,32)),ringM);r.rotation.x=-Math.PI/2;r.position.set(s.sx,groundH(s.sx,s.sz)+.08,s.sz);scene.add(r)});
+
+/* ---------- player & controls ---------- */
+let px=0,pz=82,yaw=0,pitch=.02,eyeY=1.62,mode='intro';
+const keys={};let jx=0,jy=0;
+addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;keys[e.code]=true;if(e.code==='KeyE'&&mode==='walk'&&near)openSt(near.id);if(e.code==='Escape')closeSheet()});
+addEventListener('keyup',e=>{keys[e.code]=false});
+const looks=new Map();
+cv.addEventListener('pointerdown',e=>{if(mode==='intro')return;cv.setPointerCapture(e.pointerId);looks.set(e.pointerId,[e.clientX,e.clientY])});
+cv.addEventListener('pointermove',e=>{const l=looks.get(e.pointerId);if(!l)return;const dx=e.clientX-l[0],dy=e.clientY-l[1];l[0]=e.clientX;l[1]=e.clientY;if(mode==='walk'||mode==='sit'||mode==='read'){const k=touch?.0065:.0045;yaw-=dx*k;if(mode==='read')yaw=Math.max(-1.1,Math.min(1.1,yaw));pitch=Math.max(-1.1,Math.min(1.05,pitch-dy*k))}});
+const endLook=e=>looks.delete(e.pointerId);cv.addEventListener('pointerup',endLook);cv.addEventListener('pointercancel',endLook);
+const joy=$('joy'),knob=$('knob');let jid=null;
+function joyMove(e){const r=joy.getBoundingClientRect();let dx=e.clientX-(r.left+64),dy=e.clientY-(r.top+64);const d=Math.hypot(dx,dy),mx=48;if(d>mx){dx*=mx/d;dy*=mx/d}knob.style.transform=`translate(${dx}px,${dy}px)`;jx=dx/mx;jy=dy/mx}
+joy.addEventListener('pointerdown',e=>{jid=e.pointerId;joy.setPointerCapture(jid);joyMove(e)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===jid)joyMove(e)});
+const joyEnd=e=>{if(e.pointerId!==jid)return;jid=null;jx=jy=0;knob.style.transform=''};joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+function collide(){const r=.42;for(const [x0,x1,z0,z1] of boxes){if(px>x0-r&&px<x1+r&&pz>z0-r&&pz<z1+r){const a=px-(x0-r),b=(x1+r)-px,c=pz-(z0-r),d=(z1+r)-pz,m=Math.min(a,b,c,d);if(m===a)px=x0-r;else if(m===b)px=x1+r;else if(m===c)pz=z0-r;else pz=z1+r}}
+ for(const [x,z,cr] of circles){const dx=px-x,dz=pz-z,d=Math.hypot(dx,dz),rr=cr+r;if(d<rr&&d>1e-4){px=x+dx/d*rr;pz=z+dz/d*rr}}
+ px=Math.max(X0+3,Math.min(X1-3,px));pz=Math.max(Z0+3,Math.min(Z1-3,pz))}
+function face(lx,lz){yaw=Math.atan2(-(lx-px),-(lz-pz));pitch=.02}
+function tp(p){px=p.sx;pz=p.sz;face(p.lx,p.lz);eyeY=groundH(px,pz)+1.62}
+
+/* ---------- UI: sheet ---------- */
+const sheet=$('sheet');let cur=null;
+function openSt(id){if(id==='jing'){enterRead();return}cur=id;const s=ST.find(x=>x.id===id);$('shT').textContent=id==='map'?'去處':s.n;for(const el of sheet.querySelectorAll('.st'))el.classList.toggle('on',el.dataset.s===id);sheet.classList.add('open');sheet.scrollTop=0;mode='panel';setHUD()}
+function closeSheet(){if(!sheet.classList.contains('open'))return;sheet.classList.remove('open');if(cur==='xixin')stopB();cur=null;if(mode==='panel')mode='walk';setHUD()}
+$('shX').onclick=closeSheet;
+$('bMap').onclick=()=>{if(mode==='read')exitRead();if(mode==='prac')exitPrac();if(mode==='sit')stand();openSt('map')};
+$('places').innerHTML=PLACES.map((p,i)=>`<button data-i="${i}">${p.n}<small>${p.v}</small></button>`).join('');
+$('places').onclick=e=>{const b=e.target.closest('button');if(!b)return;tp(PLACES[+b.dataset.i]);closeSheet()};
+$('act').onclick=()=>{if(near)openSt(near.id)};
+const sndB=$('bSnd');function sndSet(on,quiet){sndB.setAttribute('aria-pressed',on);sndB.textContent='山風聲：'+(on?'開':'關');windSet(on);if(!quiet)toast(on?'山風聲與簷角風鈴已開。聽不到的話，請確認音量已調大。':'山風聲已關。',3200)}
+sndB.onclick=()=>{unlockAudio();sndSet(sndB.getAttribute('aria-pressed')!=='true')};
+let tt=null;function toast(m,ms=3800){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms)}
+function setHUD(){$('read').classList.toggle('on',mode==='read');$('joy').style.display=touch&&mode==='walk'?'block':'none';$('prac').style.display=mode==='prac'?'block':'none';document.body.classList.toggle('pr',mode==='prac');$('sit').style.display=mode==='sit'?'flex':'none';if(mode!=='walk')$('act').style.display='none';$('hint').style.opacity=mode==='walk'?1:0}
+
+/* 洗心 */
+const tj=$('tj'),ph=$('ph');let bt=null,bi=null,bn=0,brun=false,rot=0;
+const dots=()=>{$('dots').innerHTML=Array.from({length:9},(_,i)=>`<i class="${i<bn?'f':''}"></i>`).join('')};dots();
+const setPh=(a,b)=>{ph.firstChild.nodeValue=a;$('phs').textContent=b};
+function stopB(msg){brun=false;clearTimeout(bt);clearInterval(bi);tj.style.transition='transform 2s ease';tj.style.transform='scale(.9) rotate('+rot+'deg)';$('bgo').textContent=bn>=9?'再來九息':'開始吐納';if(msg)setPh('靜',msg)}
+function breathe(inh){if(!brun)return;const s=inh?4:6;rot+=90;tj.style.transition=`transform ${s}s ease-in-out`;tj.style.transform=`scale(${inh?1.3:.85}) rotate(${rot}deg)`;let left=s;const lab=inh?'鼻納清氣':'口吐濁氣';setPh(inh?'吸':'呼',lab+' · '+left);clearInterval(bi);bi=setInterval(()=>{left--;if(left>0)$('phs').textContent=lab+' · '+left},1000);
+ bt=setTimeout(()=>{if(!inh){bn++;dots();if(bn>=9){stopB('九息已畢，心比剛才靜一些了嗎？');bell(392,.35);return}}breathe(!inh)},s*1000)}
+$('bgo').onclick=()=>{if(brun){stopB('停在這裡也好。');return}if(bn>=9){bn=0;dots()}brun=true;$('bgo').textContent='停止';breathe(true)};
+
+/* 上香 */
+const vows=['一炷敬道：道生一，一生二，二生三，三生萬物。','二炷敬經：經以載道，讀經是為了照見自己的心。','三炷敬師：師以傳道，也敬一路上教過你的每一個人。'];
+const xgo=$('xgo');
+function setX(){xgo.textContent=lit>=3?'香已三炷・重新上香':['上第一炷香','上第二炷香','上第三炷香'][lit]}
+xgo.onclick=()=>{if(lit>=3){lit=0;stickMeshes.forEach(m=>m.visible=false);$('vow').textContent='';setX();return}stickMeshes[lit*2].visible=stickMeshes[lit*2+1].visible=true;$('vow').textContent=vows[lit];lit++;bell(294,.28);setX();if(lit>=3)toast('三炷香已上。關上抽屜，看煙往上走。')};
+$('qing').onclick=()=>bell(294,.6);
+
+/* 問道 */
+const Q=[
+['道德經・第十六章','致虛極，守靜篤。萬物並作，吾以觀復。夫物芸芸，各復歸其根。歸根曰靜，是謂復命。','把心放空到極處，守住深深的安靜。萬物紛紛生長，一切終將回到根本，回到根本就叫做靜。','找十分鐘什麼都不添加，只看一件事自己回到原位。本觀即以此章為名。'],
+['道德經・第一章','道可道，非常道；名可名，非常名。無名天地之始；有名萬物之母。','說得出口的道，已不是恆常的道。萬物在被命名之前，就已經在那裡。','遇到一件事，先別急著替它下定義或貼標籤。'],
+['道德經・第八章','上善若水。水善利萬物而不爭，處眾人之所惡，故幾於道。夫唯不爭，故無尤。','最好的善像水，滋養萬物而不爭，甘願待在眾人嫌棄的低處，所以最接近道。','做一件對人有益、但不必讓人知道是你做的事。'],
+['道德經・第九章','持而盈之，不如其已；揣而銳之，不可長保。金玉滿堂，莫之能守。功遂身退，天之道。','杯子裝到滿，不如適可而止；刀磨得太利，反而不能久保。事成了就退一步，這是天的道理。','把一件已經八分好的事交出去，不再反覆打磨。'],
+['道德經・第十一章','三十輻共一轂，當其無，有車之用。鑿戶牖以為室，當其無，有室之用。故有之以為利，無之以為用。','車輪中心是空的才能轉，房屋中間是空的才能住。「有」帶來便利，「無」才讓它真正有用。','在今天的行程裡留一段空白，不排任何事。'],
+['道德經・第十二章','五色令人目盲；五音令人耳聾；五味令人口爽；馳騁畋獵，令人心發狂；難得之貨，令人行妨。','太多顏色讓人看不清，太多聲音讓人聽不見；追逐刺激讓心發狂，稀罕之物讓行為走偏。','今晚關掉一個平常停不下來的螢幕。'],
+['道德經・第十五章','孰能濁以靜之徐清？孰能安以久動之徐生？','誰能讓混濁的水靜下來，慢慢自己變清？誰能在長久的安定中緩緩動起來，慢慢生出生機？','心亂的時候先別攪動它，等它自己沉澱。'],
+['道德經・第二十二章','曲則全，枉則直，窪則盈，敝則新，少則得，多則惑。','彎曲反能保全，低窪才能盈滿，破舊才會更新；少才能真正得到，貪多反而迷惑。','把今天的待辦清單刪到只剩三件。'],
+['道德經・第二十四章','企者不立；跨者不行；自見者不明；自是者不彰；自伐者無功；自矜者不長。','踮著腳站不久，跨大步走不遠；急著表現反而看不清，自以為是反而不被認同。','今天有一次，忍住不急著證明自己是對的。'],
+['道德經・第三十三章','知人者智，自知者明。勝人者有力，自勝者強。知足者富。','了解別人是聰明，了解自己才是明白；勝過別人是有力，勝過自己才是真強。','寫下一個你最近常犯、卻不太想承認的小習慣。'],
+['道德經・第四十章','反者道之動；弱者道之用。天下萬物生於有，有生於無。','往反方向回轉，是道運行的方式；柔弱，是道起作用的方式。','一件卡住的事，試著從完全相反的方向想一次。'],
+['道德經・第四十四章','名與身孰親？身與貨孰多？得與亡孰病？甚愛必大費；多藏必厚亡。知足不辱，知止不殆，可以長久。','名聲和身體哪個親近？身體和財貨哪個重要？知足、知止，才能長久。','今晚早點睡，把身體排在名利前面。'],
+['道德經・第四十六章','禍莫大於不知足；咎莫大於欲得。故知足之足，常足矣。','最大的禍是不知足，最大的錯是貪得。懂得知足的那種滿足，才是永遠的滿足。','列出三樣你已經擁有、卻很少感謝的東西。'],
+['道德經・第六十三章','圖難於其易，為大於其細；天下難事，必作於易；天下大事，必作於細。','處理難事要從容易處下手，成就大事要從細微處做起。','把一件拖了很久的事，只做第一個最小的步驟。'],
+['道德經・第六十四章','合抱之木，生於毫末；九層之臺，起於累土；千里之行，始於足下。慎終如始，則無敗事。','大樹由細芽長成，高臺由一筐筐土堆起。到最後也像開始時一樣謹慎，就不會失敗。','把一件快完成的事，用剛開始時的認真收尾。'],
+['道德經・第七十六章','人之生也柔弱，其死也堅強。草木之生也柔脆，其死也枯槁。故堅強者死之徒，柔弱者生之徒。','活著時柔軟，死了才僵硬。所以剛硬屬於死，柔軟屬於生。','起身伸展三分鐘，也讓一個堅持的立場鬆一點。'],
+['道德經・第七十八章','天下莫柔弱於水，而攻堅強者莫之能勝，以其無以易之。','天下沒有比水更柔弱的，但攻堅克強卻沒有什麼勝得過它。','面對一個硬碰硬的人，今天換成持續而柔軟的方式。'],
+['道德經・第八十一章','信言不美，美言不信。善者不辯，辯者不善。聖人不積，既以為人己愈有，既以與人己愈多。','真話不漂亮，漂亮話不真。越幫助別人自己越充實，越給予別人自己越豐富。','送出一樣你用不到、別人用得上的東西。'],
+['莊子・逍遙遊','至人無己，神人無功，聖人無名。','最高境界的人忘了自我，不執著功績，也不追求名聲。','留意今天有幾次，你是為了「別人怎麼看我」而做決定。'],
+['莊子・逍遙遊','今子有大樹，患其無用，何不樹之於無何有之鄉，廣莫之野，彷徨乎無為其側，逍遙乎寢臥其下。','你嫌大樹沒用，何不把它種在空曠之處，在旁邊悠閒徘徊，在樹下自在躺臥？','為一件「沒有用」但讓你快樂的事騰出時間。'],
+['莊子・齊物論','昔者莊周夢為胡蝶，栩栩然胡蝶也，自喻適志與！不知周也。俄然覺，則蘧蘧然周也。不知周之夢為胡蝶與，胡蝶之夢為周與？','莊周夢見自己是蝴蝶，醒來不知是莊周夢見蝴蝶，還是蝴蝶夢見莊周。','把一件你很確定的事，換一個人的角度再看一次。'],
+['莊子・齊物論','天地與我並生，而萬物與我為一。','天地和我一同存在，萬物和我本是一體。','到戶外看一棵樹或一片雲，看久一點。'],
+['莊子・養生主','吾生也有涯，而知也無涯。以有涯隨無涯，殆已。','生命有限，知識無窮。用有限去追逐無窮，只會疲憊不堪。','退訂一個你其實沒在看的訊息來源。'],
+['莊子・養生主','彼節者有閒，而刀刃者無厚；以無厚入有閒，恢恢乎其於遊刃必有餘地矣。','關節之間有縫隙，刀刃薄得幾乎沒有厚度；以無厚入有閒，自然遊刃有餘。','找出一件事本來的「縫」，順著它做，別硬砍。'],
+['莊子・人間世','人皆知有用之用，而莫知無用之用也。','人人都知道有用的用處，卻沒有人懂得無用的用處。','今天允許自己有一段時間沒有任何產出。'],
+['莊子・大宗師','泉涸，魚相與處於陸，相呴以濕，相濡以沫，不如相忘於江湖。','泉水乾了，魚困在陸地上互相濕潤；與其這樣，不如在江湖裡彼此相忘。','想想有沒有一段關係，需要的是放手，而不是更用力。'],
+['莊子・應帝王','至人之用心若鏡，不將不迎，應而不藏，故能勝物而不傷。','至人用心像鏡子，不送往、不迎來，照見而不留存，所以應對萬物而不受傷。','今天一件讓你不快的事，照見它，然後不帶回家。'],
+['莊子・秋水','井鼃不可以語於海者，拘於虛也；夏蟲不可以語於冰者，篤於時也；曲士不可以語於道者，束於教也。','井蛙被空間局限，夏蟲被時間局限，偏狹的人被成見束縛。','讀一篇與你立場不同、但寫得認真的文章。'],
+['莊子・秋水','莊子曰：「儵魚出遊從容，是魚之樂也。」惠子曰：「子非魚，安知魚之樂？」莊子曰：「子非我，安知我不知魚之樂？」','莊子看魚自在，說魚很快樂；惠子質疑；莊子反問：你不是我，怎知我不知道？','停下來看一種生物自在的樣子，看一分鐘。'],
+['莊子・知北遊','人生天地之間，若白駒之過郤，忽然而已。','人活在天地之間，像白馬從牆縫前一閃而過，轉眼就沒了。','打給一個很久沒聯絡、但你在乎的人。']];
+const DG='〇一二三四五六七八九',cn=n=>n<10?DG[n]:n<20?'十'+(n%10?DG[n%10]:''):DG[Math.floor(n/10)]+'十'+(n%10?DG[n%10]:'');
+let qi=0;function showQ(i,first){const q=Q[i],p=q[0].split('・');$('qn').textContent=first?'本觀之籤':'第'+cn(i+1)+'籤';$('qs').textContent='出自《'+p[0]+'》'+(p[0]==='莊子'?'〈'+p[1]+'〉':p[1]);$('qt').textContent=q[1];$('qb').textContent=q[2];$('qd').textContent=q[3];$('qmsg').textContent=''}
+showQ(0,true);
+{let f='';for(let i=0;i<9;i++){if(i===4)continue;f+=`<g transform="rotate(${-16+i*4} 120 250)"><rect x="116" y="52" width="8" height="198" fill="#d9c08a"/><rect x="116" y="52" width="8" height="14" fill="#9c2416"/></g>`}$('fan').innerHTML=f}
+$('qgo').onclick=()=>{const b=$('qgo'),tb=$('tube'),cd=$('qian');b.disabled=true;tb.classList.remove('up');tb.classList.add('shake');cd.classList.add('fade');
+ setTimeout(()=>{tb.classList.remove('shake');tb.classList.add('up');let n;do{n=Math.floor(Math.random()*Q.length)}while(n===qi);qi=n;showQ(n);cd.classList.remove('fade');bell(523,.18);b.disabled=false;b.textContent='再搖一支'},950)};
+$('qcopy').onclick=()=>{const q=Q[qi],txt=q[1]+'（'+q[0]+'）';try{navigator.clipboard.writeText(txt).then(()=>$('qmsg').textContent='已複製',()=>$('qmsg').textContent='無法複製，請長按選取')}catch(e){$('qmsg').textContent='無法複製，請長按選取'}};
+
+/* 化寶爐 */
+let cnt=+(ls.get('zx-let')||0);
+$('fburn').onclick=()=>{const blank=!$('worry').value.trim();$('worry').value='';$('worry').blur();closeSheet();face(10,-18);burn=3.2;cnt++;ls.set('zx-let',cnt);
+ setTimeout(()=>toast((blank?'燒了一張白紙，什麼都沒寫，也是一種放下。':'紙在爐中化成了煙。')+'　你在這裡已放下 '+cnt+' 件事。',5000),900)};
+
+/* 書符 */
+const fu=$('fu'),FW=500,FH=1000,INK='#c0261a',mainCtx=fu.getContext('2d'),gcv=document.createElement('canvas');gcv.width=FW;gcv.height=FH;const gctx=gcv.getContext('2d');let fx=mainCtx;
+function sizeFu(){const b=document.querySelector('.fucv').getBoundingClientRect();let h=b.height,w=h/2;if(w>b.width){w=b.width;h=w*2}fu.style.width=Math.floor(w)+'px';fu.style.height=Math.floor(h)+'px'}addEventListener('resize',()=>{if($('fuo').classList.contains('on'))sizeFu()});
+const FU={
+ '平安符':{n:'三勾象三清，奉太上老君敕令，合家平安，罡字與迴旋收符。',o:[['hooks',40],['ch','奉',165,60],['col','太上老君',250,230,410,54],['ch','敕',505,108],['ch','令',625,108],['wave',700],['col','合家',318,770,850,66],['col','平安',182,770,850,66],['ch','罡',878,62],['tail',908]]},
+ '鎮宅符':{n:'敕令之下佈北斗七星，鎮宅光明，中段一筆連綿而下。',o:[['hooks',40],['ch','敕',190,112],['ch','令',310,112],['stars',375],['col','鎮宅',318,560,650,72],['col','光明',182,560,650,72],['line',700,830],['ch','罡',880,64],['tail',912]]},
+ '文昌符':{n:'奉文昌帝君敕令，求智慧開明。文昌帝君是道教主掌文運的神。',o:[['hooks',40],['ch','奉',165,60],['col','文昌帝君',250,230,410,54],['ch','敕',505,108],['ch','令',625,108],['wave',700],['col','智慧',318,770,850,66],['col','開明',182,770,850,66],['ch','罡',878,62],['tail',908]]},
+ '雷霆符':{n:'銘文：雷霆殺鬼降精，斬妖辟邪，永保神清，奉太上老君急急如律令敕。版面為示意。',o:[['ch','雨',95,120,1.7,.62],['ch','雷',215,108],['ch','霆',335,108],['col','殺鬼降精',415,240,430,42],['col','斬妖辟邪',85,240,430,42],['col','永保神清',250,450,670,56],['col','奉太上老君',345,740,900,36],['col','急急如律令',155,740,900,36],['ch','敕',800,92],['tail',896]]}};
+let fuK='平安符',demoOn=false,trace=true;
+function strokesOf(op){const k=op[0],S=[];
+ if(k==='hooks'){[190,250,310].forEach(x=>{const p=[];for(let i=0;i<=14;i++)p.push([x+Math.sin(i/14*2.2)*5,op[1]+i*4.6]);for(let i=1;i<=6;i++)p.push([x-i*4,op[1]+64-i*2.6]);S.push({p,w:14})})}
+ else if(k==='wave'){const p=[];for(let i=0;i<=48;i++)p.push([95+i*6.4,op[1]+Math.sin(i/48*Math.PI*3)*16]);S.push({p,w:10})}
+ else if(k==='line'){const p=[];for(let i=0;i<=40;i++)p.push([250+Math.sin(i/40*Math.PI*5)*20,op[1]+(op[2]-op[1])*i/40]);S.push({p,w:11})}
+ else if(k==='tail'){const y=op[1],p=[];for(let i=0;i<=16;i++)p.push([250+Math.sin(i/16*Math.PI*3)*22,y+i*2.2]);for(let i=0;i<=44;i++){const a=i/44*Math.PI*3.4+Math.PI,r=30-i*.55;p.push([250+Math.cos(a)*r,y+58+Math.sin(a)*r*.5])}S.push({p,w:11})}
+ else if(k==='stars'){const y=op[1],pts=[[-130,0],[-70,22],[-15,14],[30,48],[36,110],[110,122],[122,52]].map(([a,b])=>[250+a,y+b]);S.push({p:pts,w:6,stars:true})}
+ return S}
+function drawStroke(st,n,alpha){fx.save();fx.globalAlpha=alpha;fx.strokeStyle=INK;fx.fillStyle=INK;fx.lineCap='round';fx.lineJoin='round';const p=st.p,m=Math.min(n,p.length-1);
+ for(let i=0;i<m;i++){fx.lineWidth=st.w*(.7+.3*Math.sin((i+.5)/p.length*Math.PI));fx.beginPath();fx.moveTo(p[i][0],p[i][1]);fx.lineTo(p[i+1][0],p[i+1][1]);fx.stroke()}
+ if(st.stars)for(let i=0;i<=m;i++){fx.lineWidth=5;fx.beginPath();fx.arc(p[i][0],p[i][1],15,0,Math.PI*2);fx.fillStyle='#e8cc5a';fx.fill();fx.stroke()}fx.restore()}
+function drawCh(ch,x,y,size,sx=1,sy=1.22,alpha=1){fx.save();fx.globalAlpha=alpha;fx.fillStyle=INK;fx.font=`700 ${size}px "LXGW WenKai TC","Noto Serif TC",serif`;fx.textAlign='center';fx.textBaseline='middle';fx.translate(x,y);fx.scale(sx,sy);fx.fillText(ch,0,0);fx.restore()}
+function opText(op,alpha){if(op[0]==='ch'){drawCh(op[1],250,op[2],op[3],op[4]||1,op[5]||1.22,alpha);return true}if(op[0]==='col'){const t=[...op[1]],n=t.length;t.forEach((c,i)=>drawCh(c,op[2],n>1?op[3]+(op[4]-op[3])*i/(n-1):op[3],op[5],1,1.12,alpha));return true}return false}
+function paper(){const g=fx.createLinearGradient(0,0,FW,FH);g.addColorStop(0,'#efd468');g.addColorStop(1,'#dcbc4c');fx.fillStyle=g;fx.fillRect(0,0,FW,FH);let sd=11;for(let i=0;i<900;i++){sd=sd*16807%2147483647;const x=sd%FW;sd=sd*16807%2147483647;const y=sd%FH;fx.fillStyle=i%2?'rgba(255,245,200,.25)':'rgba(140,100,20,.12)';fx.fillRect(x,y,1+(sd%3),1)}
+ if(trace){fx=gctx;gctx.clearRect(0,0,FW,FH);for(const op of FU[fuK].o){if(!opText(op,1))strokesOf(op).forEach(st=>drawStroke(st,1e9,1))}fx=mainCtx;fx.save();fx.globalAlpha=.2;fx.drawImage(gcv,0,0);fx.restore()}}
+function setFu(k){fuK=k;$('fuT').textContent=k;$('fuNote').textContent=FU[k].n;for(const b of $('fuChips').children)b.setAttribute('aria-pressed',b.textContent===k);if(!demoOn)paper()}
+$('fuChips').innerHTML=Object.keys(FU).map(k=>`<button type="button">${k}</button>`).join('');
+$('fuChips').onclick=e=>{const b=e.target.closest('button');if(b&&!demoOn)setFu(b.textContent)};
+$('fuOpen').onclick=()=>{$('fuo').classList.add('on');sizeFu();setFu(fuK)};
+$('fuX').onclick=()=>{if(!demoOn)$('fuo').classList.remove('on')};
+$('fuTrace').onclick=()=>{if(demoOn)return;trace=!trace;$('fuTrace').setAttribute('aria-pressed',trace);paper()};
+$('fuClr').onclick=()=>{if(!demoOn)paper()};
+$('fuDone').onclick=()=>{if(demoOn)return;$('fuo').classList.remove('on');closeSheet();bell(294,.4);toast(fuK+'書成。書符講究凝神一氣，這張是你此刻的心意。',4800)};
+let last=null,lastT=0,lastW=12,mid=null;
+const fpt=e=>{const r=fu.getBoundingClientRect();return[(e.clientX-r.left)*FW/r.width,(e.clientY-r.top)*FH/r.height]};
+fu.addEventListener('pointerdown',e=>{if(demoOn)return;fu.setPointerCapture(e.pointerId);last=fpt(e);mid=last;lastT=performance.now();lastW=14;fx.fillStyle=INK;fx.beginPath();fx.arc(last[0],last[1],6,0,Math.PI*2);fx.fill()});
+fu.addEventListener('pointermove',e=>{if(!last)return;const p=fpt(e),now=performance.now(),sp=Math.hypot(p[0]-last[0],p[1]-last[1])/Math.max(1,now-lastT),w=Math.max(5,Math.min(20,20-sp*4));lastW+=(w-lastW)*.35;const m=[(last[0]+p[0])/2,(last[1]+p[1])/2];
+ fx.strokeStyle=INK;fx.globalAlpha=.94;fx.lineCap='round';fx.lineWidth=lastW;fx.beginPath();fx.moveTo(mid[0],mid[1]);fx.quadraticCurveTo(last[0],last[1],m[0],m[1]);fx.stroke();fx.globalAlpha=1;mid=m;last=p;lastT=now});
+const fup=()=>{last=null};fu.addEventListener('pointerup',fup);fu.addEventListener('pointercancel',fup);
+$('fuDemo').onclick=()=>{if(demoOn)return;demoOn=true;const tr=trace;trace=false;paper();trace=tr;const ops=FU[fuK].o;let oi=0,si=0,k=0,S=null;$('fuDemo').disabled=true;
+ const step=()=>{if(!$('fuo').classList.contains('on')){demoOn=false;$('fuDemo').disabled=false;return}const op=ops[oi];if(!op){demoOn=false;$('fuDemo').disabled=false;toast('一氣呵成。開著「描紅」就能照著淡紅的字跡自己寫一張。',4500);return}
+  if(op[0]==='ch'){opText(op,1);oi++;setTimeout(step,360);return}
+  if(op[0]==='col'){const t=[...op[1]],n=t.length;drawCh(t[si],op[2],n>1?op[3]+(op[4]-op[3])*si/(n-1):op[3],op[5],1,1.12,1);si++;if(si>=n){si=0;oi++}setTimeout(step,200);return}
+  if(!S){S=strokesOf(op);k=0}const st=S[0],n=Math.min(st.p.length-1,k+3);fx.save();drawStroke({p:st.p.slice(k,n+1),w:st.w,stars:false},1e9,1);fx.restore();k=n;
+  if(k>=st.p.length-1){if(st.stars)drawStroke(st,1e9,1);S.shift();k=0;if(!S.length){S=null;oi++;setTimeout(step,200);return}}requestAnimationFrame(step)};
+ step()};
+/* 練功 */
+$('mlist').innerHTML=MOVES.map(m=>`<li>${m[0]}</li>`).join('');
+const bkC=new T.Vector3(),bkL=new T.Vector3(),bkP=new T.Vector3(),bkTmp=new T.Vector3(),bkN=new T.Vector3(0,Math.cos(.25),Math.sin(.25)),bkU=new T.Vector3(0,Math.sin(.25),-Math.cos(.25));
+let pt=0,view=0,lastKf=-2,lastNote=-1,ended=false;const camT=new T.Vector3(),lookT=new T.Vector3(),lookC=new T.Vector3();
+const VIEWS=[[[9.2,2.7,21],[5,1.4,8]],[[11,3.1,5.5],[4,1.2,14]],[[0,7,30],[0,1,9]]];
+$('join').onclick=()=>{closeSheet();mode='prac';me.root.visible=true;pt=-1.5;ended=false;view=0;lastKf=-2;camT.set(...VIEWS[0][0]);lookT.set(...VIEWS[0][1]);lookC.copy(lookT);cam.position.copy(camT);cam.lookAt(lookC);setHUD();bell(294,.4);toast('道兄們向你拱手。跟著領拳道長，一呼一吸，慢慢來。',4200)};
+function exitPrac(){mode='walk';me.root.visible=false;px=7.5;pz=24;face(0,8);setHUD()}
+$('pExit').onclick=exitPrac;$('pAgain').onclick=()=>{pt=-1.5;ended=false;lastKf=-2;bell(294,.35)};
+$('pView').onclick=()=>{view=(view+1)%3;camT.set(...VIEWS[view][0]);lookT.set(...VIEWS[view][1])};
+function pracHUD(){const i=kfAt(pt);if(i===lastKf)return;lastKf=i;const pB=$('pB');
+ if(i<0){$('pK').textContent='預備';$('pM').textContent='靜立';$('pJ').textContent='兩腳併立，全身放鬆，目視前方';pB.textContent='靜';return}
+ if(i>=KF.length){$('pK').textContent='一套練畢';$('pM').textContent='收功';$('pJ').textContent='靜立片刻，把氣息收回丹田';pB.textContent='靜';if(!ended&&mode==='prac'){ended=true;bell(294,.4)}return}
+ const k=KF[i],m=MOVES[k.mi];$('pK').textContent='第'+cn(k.mi+1)+'式・共九式';$('pM').textContent=m[0];$('pJ').textContent=m[1];pB.textContent=k.b;pB.style.transitionDuration=k.d+'s';pB.style.transform=k.b==='吸'?'translateY(-50%) scale(1.18)':k.b==='呼'?'translateY(-50%) scale(.86)':'translateY(-50%)'}
+
+/* 讀經室 */
+const SUT={
+ '清靜經':{t:'太上老君說常清靜經・開篇',x:'老君曰：大道無形，生育天地；大道無情，運行日月；大道無名，長養萬物；吾不知其名，強名曰道。夫道者：有清有濁，有動有靜；天清地濁，天動地靜；男清女濁，男動女靜；降本流末，而生萬物。清者濁之源，動者靜之基；人能常清靜，天地悉皆歸。'},
+ '心印經':{t:'高上玉皇心印妙經・前段',x:'上藥三品，神與氣精。恍恍惚惚，杳杳冥冥。存無守有，頃刻而成。回風混合，百日功靈。默朝上帝，一紀飛昇。知者易悟，昧者難行。'},
+ '道德經':{t:'道德經・第一、八、十六章',x:'道可道，非常道；名可名，非常名。無名天地之始；有名萬物之母。故常無，欲以觀其妙；常有，欲以觀其徼。此兩者，同出而異名，同謂之玄。玄之又玄，眾妙之門。\n上善若水。水善利萬物而不爭，處眾人之所惡，故幾於道。居善地，心善淵，與善仁，言善信，正善治，事善能，動善時。夫唯不爭，故無尤。\n致虛極，守靜篤。萬物並作，吾以觀復。夫物芸芸，各復歸其根。歸根曰靜，是謂復命。復命曰常，知常曰明。'},
+ '自備經文':{t:'自備經文',x:''}};
+const esc=t=>t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let rk='清靜經',RP=[],rpi=0,rci=0,rRun=false,rTm=null,rD=.65,strike=0;
+function parseS(t){const out=[];let cur={c:[],tail:''};for(const ch of t){if('，。；：？！、,.;:?!'.includes(ch)){cur.tail+=ch;if(cur.c.length)out.push(cur);cur={c:[],tail:''}}else if(ch==='\n'){if(cur.c.length)out.push(cur);cur={c:[],tail:''};out.push({br:true})}else if(ch.trim()&&!'「」『』《》〈〉（）()'.includes(ch))cur.c.push(ch)}if(cur.c.length)out.push(cur);return out}
+let LAY=[],LMAP={},curFlat=-1,bookView=false;
+function layoutBook(){LAY=[];LMAP={};let pg=0,col=0,row=0;const NR=12,NC=10,next=()=>{col++;row=0;if(col>=NC){col=0;pg++}};
+ RP.forEach((p,pi)=>{if(p.br){if(row>0)next();return}p.c.forEach((ch,ci)=>{LMAP[pi+'_'+ci]=LAY.length;LAY.push({ch,pg,col,row,end:ci===p.c.length-1&&!!p.tail});row++;if(row>=NR)next()})})}
+function drawBook(){const c=BK.ctx,W=1024,H=512,cur=LAY[curFlat],sp=cur?Math.floor(cur.pg/2):0,Mg=36,cw=(512-2*Mg)/10,rh=(H-80)/12;
+ c.fillStyle='#efe5c9';c.fillRect(0,0,W,H);const g=c.createLinearGradient(W/2-44,0,W/2+44,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.5,'rgba(90,60,20,.3)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(W/2-44,0,88,H);
+ for(const x0 of [0,512]){c.strokeStyle='rgba(176,40,26,.4)';c.lineWidth=1.5;c.strokeRect(x0+Mg,36,512-2*Mg,H-72);for(let k=1;k<10;k++){const x=x0+Mg+k*cw;c.beginPath();c.moveTo(x,36);c.lineTo(x,H-36);c.stroke()}}
+ if(!LAY.length){c.fillStyle='#6a5a44';c.font='600 26px "Noto Serif TC",serif';c.textAlign='center';c.fillText('經本空白',768,256)}
+ c.font='600 31px "LXGW WenKai TC","Noto Serif TC",serif';c.textAlign='center';c.textBaseline='middle';
+ LAY.forEach((e,i)=>{if(Math.floor(e.pg/2)!==sp)return;const x0=e.pg%2?0:512,x=x0+512-Mg-(e.col+.5)*cw,y=36+4+(e.row+.5)*rh;
+  if(i===curFlat){c.fillStyle='rgba(240,190,70,.65)';c.fillRect(x-cw/2+3,y-rh/2+1,cw-6,rh-2);c.fillStyle='#b0281a'}else c.fillStyle=i<curFlat?'#1a120c':'#3e3226';
+  c.fillText(e.ch,x,y);if(e.end){c.strokeStyle='#c0261a';c.lineWidth=2.2;c.beginPath();c.arc(x+cw/2-7,y+rh/2-7,4.5,0,Math.PI*2);c.stroke()}});
+ BK.tex.needsUpdate=true}
+function renderR(){$('rText').innerHTML=RP.length?RP.map((p,i)=>p.br?'<br>':`<span class="p" data-i="${i}">${p.c.map(ch=>`<i>${esc(ch)}</i>`).join('')}${esc(p.tail)}</span>`).join(''):'<span style="font-size:16px">經案上還沒有經文，請在上方貼上後按「放上經案」。</span>';$('rText').scrollTop=0}
+function selS(k){rPause();rk=k;let x=SUT[k].x;$('rOwn').hidden=k!=='自備經文';if(k==='自備經文'){x=ls.get('zx-own')||'';$('rOwnT').value=x}$('rT').textContent=SUT[k].t;RP=parseS(x);rpi=0;rci=0;renderR();layoutBook();curFlat=-1;drawBook();$('rGo').textContent='起經';$('rNote').textContent='木魚一下一字，跟著亮起的字念出聲。引磬起經，三聲磬收經。';for(const b of $('rChips').children)b.setAttribute('aria-pressed',b.textContent===k)}
+function muyu(){const a=ac();if(!a)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.frequency.setValueAtTime(840,t);o.frequency.exponentialRampToValueAtTime(520,t+.05);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.55,t+.003);g.gain.exponentialRampToValueAtTime(.001,t+.17);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.2)}
+function rTick(){if(!rRun)return;let p=RP[rpi];while(p&&p.br){rpi++;p=RP[rpi]}if(!p){rFinish();return}
+ const sp=$('rText').querySelector(`.p[data-i="${rpi}"]`),is=sp.querySelectorAll('i');
+ if(rci===0){$('rText').querySelectorAll('.p.cur').forEach(e=>e.classList.remove('cur'));sp.classList.add('cur');const box=$('rText');box.scrollTo({top:Math.max(0,sp.offsetTop-box.offsetTop-box.clientHeight/3),behavior:'smooth'})}
+ is.forEach((e,k)=>{e.classList.toggle('on',k===rci);if(k<rci)e.classList.add('done')});curFlat=LMAP[rpi+'_'+rci];drawBook();muyu();strike=1;rci++;
+ if(rci>=p.c.length){rci=0;rpi++;rTm=setTimeout(()=>{is.forEach(e=>{e.classList.remove('on');e.classList.add('done')});rTick()},rD*1000*(p.tail?1.7:1))}else rTm=setTimeout(rTick,rD*1000)}
+function rPause(){rRun=false;clearTimeout(rTm);$('rGo').textContent='繼續'}
+function rReset(){rPause();rpi=0;rci=0;renderR();curFlat=-1;drawBook();$('rGo').textContent='起經'}
+function rFinish(){rRun=false;rpi=RP.length;$('rGo').textContent='再誦一遍';bell(294,.45);setTimeout(()=>bell(294,.38),1800);setTimeout(()=>bell(294,.3),3600);const n=+(ls.get('zx-sutra')||0)+1;ls.set('zx-sutra',n);$('rNote').textContent='誦畢，功課圓滿。你在這裡已誦經 '+n+' 遍。'}
+function rStart(){unlockAudio();if(!RP.some(p=>!p.br))return;if(rpi>=RP.length)rReset();rRun=true;$('rGo').textContent='暫停';if(rpi===0&&rci===0){bell(880,.3);rTm=setTimeout(rTick,1500)}else rTick()}
+$('rGo').onclick=()=>{rRun?rPause():rStart()};$('rReset').onclick=rReset;
+$('rChips').innerHTML=Object.keys(SUT).map(k=>`<button type="button">${k}</button>`).join('');
+$('rChips').onclick=e=>{const b=e.target.closest('button');if(b)selS(b.textContent)};
+$('rSpd').innerHTML=[['慢',.9],['中',.65],['快',.45]].map(([n,d])=>`<button type="button" data-d="${d}" aria-pressed="${d===.65}">${n}</button>`).join('');
+$('rSpd').onclick=e=>{const b=e.target.closest('button');if(!b)return;rD=+b.dataset.d;for(const c of $('rSpd').children)c.setAttribute('aria-pressed',c===b)};
+$('rOwnOk').onclick=()=>{const v=$('rOwnT').value.slice(0,6000);ls.set('zx-own',v);selS('自備經文');$('rOwnT').blur()};
+function enterRead(){closeSheet();mode='read';yaw=0;pitch=innerWidth<900?-.3:-.06;if(!RP.length)selS(rk);setHUD();toast('入讀經室。道長已在經案後坐定，按「起經」跟著木魚誦。',4200)}
+function exitRead(){rPause();bookView=false;$('read').classList.remove('bk');$('rBook').textContent='看經本';mode='walk';tp(ST.find(x=>x.id==='jing'));setHUD()}
+$('rX').onclick=exitRead;
+$('rBook').onclick=()=>{bookView=!bookView;$('read').classList.toggle('bk',bookView);$('rBook').textContent=bookView?'看經堂':'看經本';if(bookView){cam.getWorldDirection(bkTmp);lookC.copy(cam.position).addScaledVector(bkTmp,2)}};
+
+/* 坐忘 */
+const opts=[3,5,10,15,30];let dur=300,left=300,lastS=0;
+$('chips').innerHTML=opts.map(m=>`<button type="button" data-m="${m}" aria-pressed="${m===5}">${m} 分</button>`).join('');
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;dur=+b.dataset.m*60;for(const c of $('chips').children)c.setAttribute('aria-pressed',c===b)};
+const fmt=s=>{s=Math.ceil(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+$('zgo').onclick=()=>{closeSheet();mode='sit';sitting=true;left=dur;lastS=performance.now();px=-40;pz=-65.6;face(-40,-300);pitch=.2;$('sitT').textContent=fmt(left);setHUD();bell(294,.45);toast('香已點上。可以拖曳看看遠方的武當群峰，然後什麼都不做。',5000)};
+function stand(done){sitting=false;mode='walk';zStick.scale.y=1;zStick.position.y=1.05;setHUD();if(done){bell(294,.5);setTimeout(()=>bell(294,.4),2200);setTimeout(()=>bell(294,.3),4400);toast('香盡。慢慢睜開眼睛，動一動手指。',5000)}}
+$('sitUp').onclick=()=>stand(false);
+
+/* ---------- loop ---------- */
+let near=null,lt=0,time=0,noteT=0;const NOTES=[293.7,329.6,370,440,493.9,587.3];
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-lt)/1000||0);lt=t;time+=dt;
+ if(mode==='walk'){let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyA)s-=1;if(keys.KeyD)s+=1;if(keys.ArrowLeft)yaw+=dt*1.8;if(keys.ArrowRight)yaw-=dt*1.8;f-=jy;s+=jx;
+  const mag=Math.hypot(f,s);if(mag>1){f/=mag;s/=mag}const sp=(keys.ShiftLeft||keys.ShiftRight?10:5.5)*dt;px+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*sp;pz+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*sp;collide();
+  let best=null,bd=1e9;for(const st of ST){const d=Math.hypot(px-st.x,pz-st.z);if(d<st.r&&d<bd){bd=d;best=st}}
+  if(best!==near){near=best;const a=$('act');if(near){$('actB').textContent=near.v;$('actS').textContent=near.n+(touch?'':'　E');a.style.display='flex'}else a.style.display='none'}
+  const dPl=Math.hypot(px,pz-12),sb=$('sub');if(dPl<19){const i=kfAt(pt);const nm=i>=0&&i<KF.length?MOVES[KF[i].mi][0]:'靜立';sb.textContent='領拳道長：「'+nm+'」';sb.style.display='block'}else sb.style.display='none'}
+ else{$('sub').style.display='none'}
+ if(mode==='read'&&bookView){const cur=LAY[curFlat],pg=cur?cur.pg:0,portrait=innerWidth<innerHeight*1.15;bookMesh.localToWorld(bkC.set(portrait?(pg%2?-.3:.3):0,0,0));
+  const tv=Math.tan(cam.fov*R/2),th=tv*cam.aspect,pf=Math.min(.55,$('read').offsetHeight/innerHeight),hw=portrait?.31:.62,d=Math.max(hw/th,.31/((1-pf)*tv))*1.06;
+  bkL.copy(bkC).addScaledVector(bkU,-pf*d*tv);bkP.copy(bkL).addScaledVector(bkN,d);const k=1-Math.exp(-dt*4);cam.position.lerp(bkP,k);lookC.lerp(bkL,k);cam.lookAt(lookC)}
+ else if(mode==='read'){cam.position.set(R0.x,R0.y+(innerWidth<900?1.35:1.08),R0.z+3);cam.rotation.set(pitch,yaw,0)}
+ else if(mode==='walk'||mode==='panel'||mode==='intro'||mode==='sit'){const target=groundH(px,pz)+(mode==='sit'?1.05:1.62);eyeY+=(target-eyeY)*(1-Math.exp(-dt*9));cam.position.set(px,eyeY,pz);cam.rotation.set(pitch,yaw,0)}
+ else if(mode==='prac'){const k=1-Math.exp(-dt*2.5);cam.position.lerp(camT,k);lookC.lerp(lookT,k);cam.lookAt(lookC);pracHUD();noteT-=dt;if(noteT<=0&&pt>0&&pt<LEN){noteT=2.4;pluck(NOTES[Math.floor(Math.random()*NOTES.length)]*(Math.random()<.3?.5:1))}}
+ if(mode==='intro'){yaw=Math.sin(time*.05)*.25}
+ pt+=dt;if(pt>LEN+REST)pt=mode==='prac'?LEN+REST:0;if(mode==='prac'&&ended&&pt>LEN+REST-.1)pt=LEN+REST-.1;
+ for(const c of crew)applyPose(c.f,poseAt(pt-c.off));if(me.root.visible)applyPose(me,poseAt(pt-.25));
+ if(mode==='sit'){const now=performance.now();left=Math.max(0,left-(now-lastS)/1000);lastS=now;$('sitT').textContent=fmt(left);const f=Math.max(.05,left/dur);zStick.scale.y=f;zStick.position.y=.7+f*.35;if(left<=0)stand(true)}
+ if(burn>0)burn-=dt;furnaceGlow.material.color.setRGB(1,.42+.18*Math.sin(time*13)+(burn>0?.25:0),.12);
+ emitters(dt);stepP(dt,time);
+ ringM.opacity=.35+.3*Math.sin(time*2.4);
+ if(mode==='read'){strike*=Math.exp(-dt*12);applyPose(elder,{s:.5,tw:0,l:10,st:1.3,Lf:38,Ls:12,Le:75,Rf:42,Rs:14,Re:60});elder.rE.rotation.x=-(60+strike*28)*R;elder.rS.rotation.x=-(42+strike*6)*R;elder.head.rotation.x=.1+Math.sin(time*.6)*.03;lamps.forEach((f,i)=>{const k=.9+.14*Math.sin(time*9+i*2)+.05*Math.sin(time*23+i);f.scale.set(.42*k,.62*k,1)});if(Math.random()<dt*3)emit(R0.x,R0.y+1.3,R0.z-5.2,0)}
+ cranes.forEach((c,i)=>{const a=time*.07+i*2.6,rr=150+i*40;c.g.position.set(Math.cos(a)*rr,58+i*14+Math.sin(time*.4+i)*4,-170+Math.sin(a)*rr*.7);c.g.rotation.y=-a-Math.PI/2+(i?0:0);c.wings.forEach(([w,s])=>w.rotation.x=s*Math.sin(time*2.2+i)*.45)});
+ clouds.forEach((c,i)=>{c.position.x+=Math.sin(i)*dt*.6});
+ renderer.render(scene,cam)}
+
+/* ---------- boot ---------- */
+resize();cam.position.set(0,1.62,82);
+requestAnimationFrame(loop);
+const fontsReady=document.fonts?Promise.race([Promise.all([document.fonts.load('900 96px "Noto Serif TC"','致虛觀三清殿玄帝殿藏經閣萬法宗壇嗣漢天師府知足不辱止殆極守靜篤坐忘亭洗心池道經師寶'),document.fonts.load('700 80px "LXGW WenKai TC"','敕令平安')]),new Promise(r=>setTimeout(r,3500))]).catch(()=>{}):Promise.resolve();
+fontsReady.then(()=>{plaques.forEach(f=>f());$('load').textContent='';const en=$('enter');en.disabled=false;en.focus()});
+$('enter').onclick=()=>{unlockAudio();sndSet(true,true);$('intro').style.display='none';mode='walk';px=0;pz=82;face(0,40);setHUD();const v=+(ls.get('zx-visit3d')||0)+1;ls.set('zx-visit3d',v);toast(v>1?'第 '+v+' 次入山。練功廣場的道兄們正在練拳。':'入山了。沿石階往上走，練功廣場的道兄們正在練拳。',4500)};
+window.__zx={get mode(){return mode},tp:(i)=>tp(PLACES[i]),join:()=>$('join').onclick(),open:openSt,setPt:v=>{pt=v}};
+}
+</script>
+</body>
+</html>
